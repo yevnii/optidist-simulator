@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OptiDist 2 — 자동 증류 시험기 시뮬레이터 (ASTM D86)</title>
+  <title>자동 증류 시험기 시뮬레이터 (ASTM D86 / ISO 3405 / D850 / D1078)</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -11,8 +11,8 @@
     <div class="brand">
       <div id="methodBadge" class="brand-badge">ASTM D86</div>
       <div>
-        <h1>OptiDist 2 자동 증류 시험기 시뮬레이터</h1>
-        <p class="subtitle">다솔인스트루먼트㈜ Automated Distillation Analyzer 가상 운전 실습</p>
+        <h1>자동 증류 시험기 시뮬레이터</h1>
+        <p class="subtitle">Automated Distillation Analyzer 가상 운전 실습 (교육·학습용)</p>
       </div>
     </div>
     <div class="topbar-controls">
@@ -34,9 +34,9 @@
 
   <main class="workspace">
     <!-- 좌측: 실제 시험기기 전면부 인터랙티브 패널 -->
-    <section class="analyzer-chassis" aria-label="OptiDist 2 본체">
+    <section class="analyzer-chassis" aria-label="자동 증류 시험기 본체">
       <div class="chassis-header">
-        <span class="model-tag">PAC / HERZOG <strong>OptiDist 2</strong></span>
+        <span class="model-tag">AUTOMATED <strong>DISTILLATION ANALYZER</strong></span>
         <div class="status-leds">
           <span class="led-item"><i id="ledPower" class="led on"></i> POWER</span>
           <span class="led-item"><i id="ledCool" class="led"></i> THERMOSIPHON</span>
@@ -268,6 +268,10 @@
       </div>
     </aside>
   </main>
+
+  <footer class="disclaimer-footer">
+    ※ 본 프로그램은 학습 및 교육 실습 목적의 비공식 가상 시뮬레이터이며, 특정 제조사·공급사와 무관합니다. 실제 시험 결과는 반드시 공식 시험 장비 및 표준 규격(ASTM/ISO)에 따라 확인하시기 바랍니다.
+  </footer>
 
   <script src="app.js"></script>
 </body>

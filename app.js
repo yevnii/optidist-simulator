@@ -1,4 +1,4 @@
-// OptiDist 2 (Multi-Method) Interactive Simulator
+// Automated Distillation Analyzer (Multi-Method) Interactive Simulator
 
 const METHODS = {
   "ASTM D86": {
