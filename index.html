@@ -54,18 +54,6 @@
           </div>
 
           <div id="flaskChamber" class="chamber-visual flask-visual door-closed">
-            <!-- 응축관 상단 연결부 (오른쪽 리시버 방향으로 연결) -->
-            <div class="condenser-pipe">
-              <div class="condenser-header">
-                <div class="condenser-label">응축관 (Condenser) →</div>
-                <div id="condenserStatusBadge" class="condenser-badge dirty">미청소</div>
-              </div>
-              <div id="condenserTube" class="condenser-tube dirty">
-                <div class="condenser-residue"></div>
-                <div id="condenserSwab" class="condenser-swab"></div>
-              </div>
-            </div>
-
             <!-- PT100 센서 -->
             <div id="pt100Assembly" class="pt100-assembly removed" title="클릭하여 PT100 온도센서 장착/분리">
               <div class="pt100-head">PT100</div>
@@ -88,10 +76,20 @@
               <span class="part-tag">125 mL Flask</span>
             </div>
 
-            <!-- 응축관 사이드 암 접속 포트 -->
+            <!-- 응축관 사이드 암 접속 포트 + 옆으로 연결된 응축관 -->
             <div id="condenserPort" class="condenser-port" title="사이드 암 접속 포트">
               <span class="port-ring"></span>
-              <span class="port-label">포트</span>
+            </div>
+
+            <div class="condenser-pipe" title="응축관 (Condenser)">
+              <div id="condenserTube" class="condenser-tube dirty">
+                <div class="condenser-residue"></div>
+                <div id="condenserSwab" class="condenser-swab"></div>
+              </div>
+              <div class="condenser-meta">
+                <span class="condenser-label">응축관 →</span>
+                <span id="condenserStatusBadge" class="condenser-badge dirty">미청소</span>
+              </div>
             </div>
 
             <!-- 사이드 암 직접 드래그 안내 (장착 시 표시) -->
