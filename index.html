@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261210c" />
+  <link rel="stylesheet" href="style.css?v=20261210d" />
 </head>
 <body>
   <header class="topbar">
@@ -23,6 +23,8 @@
         <button id="btnModePractice" class="mode-btn active" title="절차 안내를 보며 자유롭게 실습">가이드 실습</button>
         <button id="btnModeExam" class="mode-btn" title="안내 없이 SOP 순서대로 직접 조작하여 점수 평가">실전 평가</button>
       </div>
+      <button id="btnAnomalyToggle" class="btn-secondary" title="켜면 혼유·수분혼입·손실과다 등 이상 시료가 랜덤 출제됩니다">돌발 미션: 끔</button>
+      <button id="btnSoundToggle" class="btn-secondary" title="장비 효과음 켜기/끄기">효과음: 켬</button>
       <div class="speed-control">
         <span>배속:</span>
         <button class="speed-btn" data-speed="1">1x</button>
@@ -326,6 +328,7 @@
         </div>
         <div id="resultBody" class="result-body"></div>
         <div id="resultInterpretation" class="result-interpretation"></div>
+        <div id="qcQuizBox" class="qc-quiz-box hidden"></div>
       </div>
     </aside>
   </main>
@@ -407,6 +410,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=20261210c"></script>
+  <script src="app.js?v=20261210d"></script>
 </body>
 </html>

@@ -240,6 +240,12 @@ const state = {
   mode: "practice", // 'practice' | 'exam'
   speed: 10,
   methodKey: "ASTM D86",
+  soundEnabled: true,
+  anomalyMode: false,
+  activeAnomaly: "none", // 'none' | 'contamination' | 'water' | 'loss'
+  anomalyLogged: false,
+  qcAnswered: false,
+  lastDropSoundAt: 0,
   condenserCleaned: false,
   boilingStonesAdded: false,
   bumpingWarned: false,
@@ -273,6 +279,8 @@ const state = {
 const el = {
   btnModePractice: document.getElementById("btnModePractice"),
   btnModeExam: document.getElementById("btnModeExam"),
+  btnAnomalyToggle: document.getElementById("btnAnomalyToggle"),
+  btnSoundToggle: document.getElementById("btnSoundToggle"),
   themeSelect: document.getElementById("themeSelect"),
   btnOpenGuide: document.getElementById("btnOpenGuide"),
   btnCloseGuide: document.getElementById("btnCloseGuide"),
@@ -339,11 +347,66 @@ const el = {
   resultCard: document.getElementById("resultCard"),
   resultBody: document.getElementById("resultBody"),
   resultInterpretation: document.getElementById("resultInterpretation"),
+  qcQuizBox: document.getElementById("qcQuizBox"),
   gradeBadge: document.getElementById("gradeBadge"),
   chartCanvas: document.getElementById("distillationChart")
 };
 
 const ctx = el.chartCanvas.getContext("2d");
+
+// Web Audio API Synthesizer (No external audio files needed)
+const sfx = (() => {
+  let audioCtx = null;
+  function getCtx() {
+    if (!state.soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function tone(freq, dur, type = "sine", vol = 0.08, delay = 0) {
+    const c = getCtx();
+    if (!c) return;
+    const t = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  }
+  return {
+    click: () => tone(520, 0.05, "triangle", 0.06),
+    door: () => { tone(240, 0.07, "sine", 0.08); tone(160, 0.08, "triangle", 0.06, 0.05); },
+    clean: () => { tone(680, 0.09, "sine", 0.05); tone(880, 0.12, "sine", 0.05, 0.08); },
+    drop: () => tone(1180, 0.045, "sine", 0.035),
+    done: () => { tone(660, 0.12, "sine", 0.08); tone(880, 0.22, "sine", 0.09, 0.13); },
+    alarm: () => { tone(880, 0.12, "square", 0.06); tone(660, 0.14, "square", 0.06, 0.14); },
+    glassBreak: () => {
+      const c = getCtx();
+      if (!c) return;
+      const bufSize = c.sampleRate * 0.25;
+      const buf = c.createBuffer(1, bufSize, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.06));
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.16, c.currentTime);
+      src.connect(g);
+      g.connect(c.destination);
+      src.start();
+      tone(2200, 0.12, "triangle", 0.07);
+      tone(3100, 0.1, "sine", 0.05, 0.04);
+    }
+  };
+})();
 
 function addLog(msg, type = "info") {
   const div = document.createElement("div");
@@ -387,6 +450,7 @@ function toggleFlaskDoor() {
     return;
   }
   state.flaskDoorOpen = !state.flaskDoorOpen;
+  sfx.door();
   addLog(`증류 플라스크실 도어 ${state.flaskDoorOpen ? "열림" : "닫힘"}.`);
   updateUI();
 }
@@ -397,6 +461,7 @@ function toggleReceiverDoor() {
     return;
   }
   state.receiverDoorOpen = !state.receiverDoorOpen;
+  sfx.door();
   addLog(`리시버실 도어 ${state.receiverDoorOpen ? "열림" : "닫힘"}.`);
   updateUI();
 }
@@ -407,6 +472,7 @@ function cleanCondenser() {
   void el.condenserTube.offsetWidth; // reflow for animation restart
   el.condenserTube.classList.add("cleaning");
   state.condenserCleaned = true;
+  sfx.clean();
   addLog("응축관 내부 Swab 청소 완료. (오염 감지 센서 정상)", "ok");
   updateUI();
   setTimeout(() => {
@@ -424,6 +490,7 @@ function addBoilingStones() {
     penalize(5, "시료를 넣기 전에 끓임쪽을 먼저 투입하는 것이 표준 절차입니다.");
   }
   state.boilingStonesAdded = true;
+  sfx.click();
   addLog("125 mL 증류 플라스크에 끓임쪽(Boiling Stones)을 투입했습니다.", "ok");
   updateUI();
 }
@@ -438,6 +505,7 @@ function fillFlask() {
     penalize(5, "시료 주입 전 끓임쪽(Boiling Stones)을 먼저 넣어주세요. (절차 순서 위반)");
   }
   state.sampleFilled = true;
+  sfx.click();
   addLog(`${SAMPLES[state.sampleKey].name} 100.0 mL를 125 mL 증류 플라스크에 주입했습니다.`, "ok");
   updateUI();
 }
@@ -483,11 +551,13 @@ function confirmMountFlask() {
   state.flaskAligning = false;
   if (isAligned) {
     state.flaskMounted = true;
+    sfx.click();
     addLog("사이드 암을 응축관 포트에 파손 없이 정확히 장착했습니다.", "ok");
   } else {
     state.flaskBroken = true;
     state.flaskMounted = false;
     state.pt100Mounted = false;
+    sfx.glassBreak();
     penalize(20, "💥 사이드 암 높이가 맞지 않은 상태로 무리하게 끼우다 유리 사이드 암이 부러졌습니다!");
   }
   updateUI();
@@ -511,6 +581,7 @@ function mountPT100() {
     return;
   }
   state.pt100Mounted = !state.pt100Mounted;
+  sfx.click();
   addLog(state.pt100Mounted ? "PT100 온도센서를 플라스크 목부 표준 위치에 정렬 장착했습니다." : "PT100 센서를 분리했습니다.", "ok");
   updateUI();
 }
@@ -522,6 +593,7 @@ function mountReceiver() {
     return;
   }
   state.receiverMounted = !state.receiverMounted;
+  sfx.click();
   addLog(state.receiverMounted ? "100 mL 메스실린더(리시버)를 드립 팁 하단에 장착했습니다." : "메스실린더를 분리했습니다.", "ok");
   updateUI();
 }
@@ -547,6 +619,9 @@ function startTest() {
   state.residueMeasured = false;
   state.fireTriggered = false;
   state.bumpingWarned = false;
+  state.anomalyLogged = false;
+  state.qcAnswered = false;
+  state.lastDropSoundAt = 0;
   state.elapsedSec = 0;
   state.phase = "PREHEAT";
   state.recoveryMl = 0;
@@ -554,7 +629,16 @@ function startTest() {
   state.recordedPoints = [];
   state.keyTemps = { IBP: null, T10: null, T50: null, T90: null, FBP: null };
   el.resultCard.classList.add("hidden");
+  el.qcQuizBox.classList.add("hidden");
 
+  if (state.anomalyMode) {
+    const pool = ["none", "contamination", "water", "loss"];
+    state.activeAnomaly = pool[Math.floor(Math.random() * pool.length)];
+  } else {
+    state.activeAnomaly = "none";
+  }
+
+  sfx.click();
   const sample = SAMPLES[state.sampleKey];
   addLog(`[${state.methodKey}] 시험 시작: ${sample.name} (${sample.group}) — Thermosiphon 냉각 및 Optimizer 가열 시작`, "ok");
 
@@ -580,6 +664,7 @@ function triggerFireSimulation() {
   }
   state.fireTriggered = true;
   el.fireOverlay.classList.remove("hidden");
+  sfx.alarm();
   addLog("🔥 [비상] 증류실 화재 감지! 자동 불활성 가스 소화 시스템 작동 및 히터 즉시 차단!", "err");
   stopTest("자동 소화 시스템 작동으로 안전 정지 완료.");
 }
@@ -588,12 +673,13 @@ function simulationTick() {
   const dt = 0.2 * state.speed;
   state.elapsedSec += dt;
   const sample = SAMPLES[state.sampleKey];
-  const ibpTarget = sample.curve[0].temp;
-  const maxRecovery = sample.curve[sample.curve.length - 1].pct;
+  const baseIbp = sample.curve[0].temp;
+  const ibpTarget = state.activeAnomaly === "contamination" ? Math.max(24.8, Math.min(48.5, baseIbp - 45)) : baseIbp;
+  const baseMaxRec = sample.curve[sample.curve.length - 1].pct;
+  const maxRecovery = state.activeAnomaly === "loss" ? 93.5 : baseMaxRec;
 
   if (state.phase === "PREHEAT") {
-    // 예열 단계: IBP까지 가열 (약 90초 내외)
-    const heatSpeed = (ibpTarget - 24.5) / 65;
+    const heatSpeed = Math.max(0.5, (ibpTarget - 24.5) / 65);
     state.vaporTemp = Math.min(ibpTarget, state.vaporTemp + heatSpeed * dt);
     state.heaterTemp = Math.min(420, state.vaporTemp + 45);
 
@@ -602,20 +688,47 @@ function simulationTick() {
       state.phase = "DISTILLING";
       state.keyTemps.IBP = Number(ibpTarget.toFixed(1));
       state.recordedPoints.push({ pct: 0, temp: state.keyTemps.IBP });
-      addLog(`IBP (초기 끓는점) 감지: ${state.keyTemps.IBP.toFixed(1)}℃ (첫 방울 낙하)`, "ok");
+      sfx.drop();
+      if (state.activeAnomaly === "contamination") {
+        sfx.alarm();
+        addLog(`⚠ [이상 감지] IBP가 ${state.keyTemps.IBP.toFixed(1)}℃로 비정상적으로 낮습니다! (경질유 혼유 의심)`, "warn");
+      } else {
+        addLog(`IBP (초기 끓는점) 감지: ${state.keyTemps.IBP.toFixed(1)}℃ (첫 방울 낙하)`, "ok");
+      }
     }
   } else if (state.phase === "DISTILLING") {
     if (!state.boilingStonesAdded && !state.bumpingWarned) {
       state.bumpingWarned = true;
+      sfx.alarm();
       penalize(15, "[돌비 현상 발생] 끓임쪽 미투입으로 시료가 과격하게 끓어오릅니다!");
     }
-    // 4~7 mL/min (평균 5.2 mL/min = 0.0867 mL/sec), 끓임쪽 미투입 시 유속 출렁임
-    const jitter = state.boilingStonesAdded ? (Math.random() - 0.5) * 0.4 : (Math.random() - 0.5) * 2.8;
+
+    const inWaterZone = state.activeAnomaly === "water" && state.vaporTemp >= 95 && state.vaporTemp <= 108;
+    if (inWaterZone && !state.anomalyLogged) {
+      state.anomalyLogged = true;
+      sfx.alarm();
+      addLog("⚠ [이상 감지] 100℃ 부근 수분 혼입(Crackle) 현상 발생! 유속이 크게 출렁입니다.", "warn");
+    }
+
+    const unstable = !state.boilingStonesAdded || inWaterZone;
+    const jitter = unstable ? (Math.random() - 0.5) * 2.8 : (Math.random() - 0.5) * 0.4;
     state.distillRate = Number(Math.max(1.5, 5.2 + jitter).toFixed(1));
     const dVol = (state.distillRate / 60) * dt;
     state.recoveryMl = Math.min(maxRecovery, state.recoveryMl + dVol);
-    state.vaporTemp = interpolateTemp(sample.curve, state.recoveryMl);
+
+    let calcTemp = interpolateTemp(sample.curve, state.recoveryMl);
+    if (state.activeAnomaly === "contamination" && state.recoveryMl < 25) {
+      const blend = 1 - state.recoveryMl / 25;
+      calcTemp = calcTemp * (1 - blend) + ibpTarget * blend;
+    }
+    state.vaporTemp = calcTemp;
     state.heaterTemp = Math.min(450, state.vaporTemp + 55);
+
+    const nowMs = Date.now();
+    if (nowMs - state.lastDropSoundAt > 750) {
+      state.lastDropSoundAt = nowMs;
+      sfx.drop();
+    }
 
     const lastRecorded = state.recordedPoints[state.recordedPoints.length - 1];
     if (!lastRecorded || state.recoveryMl - lastRecorded.pct >= 2.5) {
@@ -653,6 +766,7 @@ function simulationTick() {
       state.running = false;
       state.finished = true;
       clearInterval(state.timerId);
+      sfx.done();
       addLog("증류 및 냉각 완료! 우측 '잔량 측정' 버튼을 눌러 최종 성적서를 생성하세요.", "ok");
     }
   }
@@ -663,8 +777,10 @@ function simulationTick() {
 function measureResidueAndFinish() {
   if (!state.finished || state.residueMeasured) return;
   state.residueMeasured = true;
+  sfx.click();
   const sample = SAMPLES[state.sampleKey];
-  const recoveryPct = Number((100 - sample.residueMl - sample.lossMl).toFixed(1));
+  const actualLoss = state.activeAnomaly === "loss" ? 5.4 : sample.lossMl;
+  const recoveryPct = Number((100 - sample.residueMl - actualLoss).toFixed(1));
 
   // Cetane Index / Drivability Index / Distillation Range (D850, D1078)
   let extraMetricLabel = "Drivability Index (DI)";
@@ -695,13 +811,19 @@ function measureResidueAndFinish() {
     <div class="result-item"><span>IBP / FBP</span><strong>${state.keyTemps.IBP}℃ / ${state.keyTemps.FBP}℃</strong></div>
     <div class="result-item"><span>T10 / T50 / T90</span><strong>${state.keyTemps.T10} / ${state.keyTemps.T50} / ${state.keyTemps.T90}℃</strong></div>
     <div class="result-item"><span>총 회수율 (Recovery)</span><strong>${recoveryPct} %</strong></div>
-    <div class="result-item"><span>잔량 / 손실</span><strong>${sample.residueMl} mL / ${sample.lossMl} mL</strong></div>
+    <div class="result-item"><span>잔량 / 손실</span><strong>${sample.residueMl} mL / ${actualLoss} mL</strong></div>
     <div class="result-item"><span>${extraMetricLabel}</span><strong>${extraMetricVal}</strong></div>
   `;
 
   // 자동 결과 해석 요약
   let interpHtml = "";
-  if (sample.isNarrowRange) {
+  if (state.activeAnomaly === "contamination") {
+    interpHtml = `<strong>⚠ 이상 결과 해석 (혼유 의심)</strong><br/>초기 끓는점(IBP: <b>${state.keyTemps.IBP}℃</b>)이 정상 규격 대비 비정상적으로 낮게 측정되었습니다. 저비점 경질유(휘발유 등) 혼입 가능성이 높습니다.`;
+  } else if (state.activeAnomaly === "water") {
+    interpHtml = `<strong>⚠ 이상 결과 해석 (수분 혼입)</strong><br/>100℃ 부근 통과 시 심한 기포·돌비 현상과 증류 속도 급변이 관찰되었습니다. 시료 내 수분 혼입으로 정밀 재시험이 필요합니다.`;
+  } else if (state.activeAnomaly === "loss") {
+    interpHtml = `<strong>⚠ 이상 결과 해석 (손실 과다)</strong><br/>손실량(Loss)이 <b>${actualLoss} mL</b>로 기준치(2.5 mL 이하)를 초과했습니다. 응축 냉각 효율 저하 또는 연결부 증기 누설을 점검하세요.`;
+  } else if (sample.isNarrowRange) {
     const range = (state.keyTemps.FBP || 0) - (state.keyTemps.IBP || 0);
     interpHtml = `<strong>📊 결과 해석 (${state.methodKey})</strong><br/>증류 범위(DP - IBP)가 <b>${range.toFixed(1)}℃</b>로 매우 좁아 단일 성분의 순도가 양호한 수준입니다. IBP(${state.keyTemps.IBP}℃)와 FBP(${state.keyTemps.FBP}℃)가 표준 비점 범위 내에 있습니다.`;
   } else if (state.sampleKey === "gasoline") {
@@ -713,8 +835,57 @@ function measureResidueAndFinish() {
   }
   el.resultInterpretation.innerHTML = interpHtml;
   el.resultCard.classList.remove("hidden");
+  renderQCQuiz(sample, actualLoss);
   addLog(`최종 성적서 발행 완료 (SOP 점수: ${state.score}점, 등급 ${grade})`, "ok");
   updateUI();
+}
+
+function renderQCQuiz(sample, actualLoss) {
+  const isPassSample = state.activeAnomaly === "none";
+  const baseIbp = sample.curve[0].temp;
+  const minIbpSpec = Math.max(25, Math.round(baseIbp - 10));
+
+  el.qcQuizBox.classList.remove("hidden");
+  el.qcQuizBox.innerHTML = `
+    <div class="qc-quiz-title">품질 판정 미션: 이 시료를 출하 승인할까요?</div>
+    <div class="qc-spec-hint">사내 기준: IBP ≥ ${minIbpSpec}℃ · 손실량 ≤ 2.5 mL · 수분 돌비 이상 없음</div>
+    <div class="qc-btn-row">
+      <button class="qc-btn pass" id="btnQcPass">합격 (PASS)</button>
+      <button class="qc-btn fail" id="btnQcFail">불합격 (FAIL)</button>
+    </div>
+    <div id="qcFeedback"></div>
+  `;
+
+  const handleAnswer = (userSaysPass) => {
+    if (state.qcAnswered) return;
+    state.qcAnswered = true;
+    const correct = userSaysPass === isPassSample;
+    const fb = document.getElementById("qcFeedback");
+    document.getElementById("btnQcPass").disabled = true;
+    document.getElementById("btnQcFail").disabled = true;
+
+    if (correct) {
+      state.score = Math.min(110, state.score + 10);
+      sfx.done();
+      fb.className = "qc-feedback ok";
+      fb.textContent = isPassSample
+        ? "정답! (+10점) 모든 항목이 사내 규격 범위 내입니다."
+        : "정답! (+10점) 이상 징후를 정확히 포착해 출하 보류 처리했습니다.";
+      addLog("품질 판정 미션 정답! 보너스 +10점 획득.", "ok");
+    } else {
+      state.score = Math.max(0, state.score - 10);
+      sfx.alarm();
+      fb.className = "qc-feedback bad";
+      fb.textContent = isPassSample
+        ? "오답 (-10점): 정상 규격 시료이므로 합격(PASS) 처리해야 합니다."
+        : `오답 (-10점): 이상 시료(손실 ${actualLoss} mL / IBP ${state.keyTemps.IBP}℃ 등)이므로 불합격(FAIL)입니다.`;
+      addLog("품질 판정 미션 오답 (-10점).", "warn");
+    }
+    updateUI();
+  };
+
+  document.getElementById("btnQcPass").addEventListener("click", () => handleAnswer(true));
+  document.getElementById("btnQcFail").addEventListener("click", () => handleAnswer(false));
 }
 
 function drawChart() {
@@ -807,7 +978,7 @@ function updateUI() {
   el.flaskAssembly.classList.toggle("removed", !state.flaskMounted && !state.flaskAligning && !state.flaskBroken);
   el.flaskAssembly.classList.toggle("aligning", state.flaskAligning);
   el.flaskAssembly.classList.toggle("broken", state.flaskBroken);
-  el.flaskAssembly.classList.toggle("bumping", state.phase === "DISTILLING" && !state.boilingStonesAdded);
+  el.flaskAssembly.classList.toggle("bumping", state.phase === "DISTILLING" && (!state.boilingStonesAdded || (state.activeAnomaly === "water" && state.vaporTemp >= 95 && state.vaporTemp <= 108)));
   if (state.flaskAligning) {
     const offsetY = (50 - state.alignValue) * 0.7;
     el.flaskAssembly.style.setProperty("--align-y", `${offsetY}px`);
@@ -880,6 +1051,10 @@ function updateUI() {
   el.methodBadge.textContent = METHODS[state.methodKey].label;
 
   el.scoreBadge.textContent = `점수: ${state.score}`;
+  el.btnAnomalyToggle.textContent = `돌발 미션: ${state.anomalyMode ? "켬" : "끔"}`;
+  el.btnAnomalyToggle.classList.toggle("active-warn", state.anomalyMode);
+  el.btnSoundToggle.textContent = `효과음: ${state.soundEnabled ? "켬" : "끔"}`;
+  el.btnSoundToggle.classList.toggle("active-on", state.soundEnabled);
 
   updateSOPChecklist();
   drawChart();
@@ -920,6 +1095,9 @@ function resetAll() {
     finished: false,
     residueMeasured: false,
     fireTriggered: false,
+    activeAnomaly: "none",
+    anomalyLogged: false,
+    qcAnswered: false,
     elapsedSec: 0,
     phase: "IDLE",
     vaporTemp: 24.5,
@@ -933,6 +1111,7 @@ function resetAll() {
   populateSamplesForMethod();
   el.fireOverlay.classList.add("hidden");
   el.resultCard.classList.add("hidden");
+  el.qcQuizBox.classList.add("hidden");
   el.logBox.innerHTML = "";
   addLog("장비가 초기화되었습니다. 시험법/시료를 선택하고 응축관 청소부터 진행해 보세요.");
   updateUI();
@@ -992,6 +1171,20 @@ el.btnModeExam.addEventListener("click", () => {
   state.mode = "exam";
   el.btnModeExam.classList.add("active");
   el.btnModePractice.classList.remove("active");
+  updateUI();
+});
+
+el.btnAnomalyToggle.addEventListener("click", () => {
+  if (state.running) return;
+  state.anomalyMode = !state.anomalyMode;
+  sfx.click();
+  addLog(state.anomalyMode ? "돌발 미션 활성화: 혼유·수분혼입·손실과다 시료가 랜덤 출제됩니다." : "돌발 미션 비활성화: 정상 규격 시료로 시험합니다.");
+  updateUI();
+});
+
+el.btnSoundToggle.addEventListener("click", () => {
+  state.soundEnabled = !state.soundEnabled;
+  if (state.soundEnabled) sfx.click();
   updateUI();
 });
 
