@@ -461,7 +461,7 @@ function mountFlask() {
 
 function tryInsertFlaskAtPort() {
   if (!state.flaskAligning) return;
-  const isAligned = Math.abs(state.alignY) <= 10;
+  const isAligned = Math.abs(state.alignY) <= 22;
   state.flaskAligning = false;
   if (isAligned) {
     state.flaskMounted = true;
@@ -470,7 +470,7 @@ function tryInsertFlaskAtPort() {
     state.flaskBroken = true;
     state.flaskMounted = false;
     state.pt100Mounted = false;
-    penalize(20, "💥 사이드 암 높이가 맞지 않은 상태로 포트에 밀어 넣다 유리 사이드 암이 부러졌습니다!");
+    penalize(20, "💥 사이드 암 높이가 크게 어긋난 상태로 억지로 밀어 넣다 유리 사이드 암이 부러졌습니다!");
   }
   updateUI();
 }
@@ -784,7 +784,7 @@ function updateUI() {
     el.flaskAssembly.style.removeProperty("--align-y");
   }
   el.alignPanel.classList.toggle("hidden", !state.flaskAligning);
-  const inSafeZone = Math.abs(state.alignY) <= 10;
+  const inSafeZone = Math.abs(state.alignY) <= 22;
   el.condenserPort.classList.toggle("aligned", state.flaskMounted || (state.flaskAligning && state.mode === "practice" && inSafeZone));
   el.btnMountFlask.textContent = state.flaskBroken ? "새 플라스크 교체" : state.flaskMounted ? "플라스크 분리" : "플라스크 장착";
 
@@ -941,7 +941,8 @@ el.flaskAssembly.addEventListener("pointermove", (e) => {
   state.alignY = Math.max(-36, Math.min(36, dragState.origY + dy));
   updateUI();
 
-  if (state.alignX >= 4) {
+  // 대략 포트 위치에 닿고 높이가 맞으면 바로 스냅 장착 / 크게 어긋난 채 끝까지 밀면 파손
+  if ((state.alignX >= -6 && Math.abs(state.alignY) <= 22) || state.alignX >= 8) {
     dragState = null;
     el.flaskAssembly.classList.remove("dragging");
     tryInsertFlaskAtPort();
@@ -951,7 +952,11 @@ el.flaskAssembly.addEventListener("pointermove", (e) => {
 const endFlaskDrag = () => {
   if (!dragState) return;
   el.flaskAssembly.classList.remove("dragging");
-  setTimeout(() => { dragState = null; }, 20);
+  const shouldSnap = state.flaskAligning && state.alignX >= -14 && Math.abs(state.alignY) <= 22;
+  setTimeout(() => {
+    dragState = null;
+    if (shouldSnap) tryInsertFlaskAtPort();
+  }, 20);
 };
 el.flaskAssembly.addEventListener("pointerup", endFlaskDrag);
 el.flaskAssembly.addEventListener("pointercancel", endFlaskDrag);
