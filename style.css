@@ -505,8 +505,22 @@ body {
 }
 
 .flask-assembly.aligning {
-  opacity: 0.92;
-  transform: translateY(var(--align-offset, 0px));
+  opacity: 0.95;
+  transform: translate(var(--align-x, -26px), var(--align-y, 22px));
+  cursor: grab;
+  transition: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.flask-assembly.aligning.dragging {
+  cursor: grabbing;
+}
+
+.flask-assembly.aligning .flask-bulb,
+.flask-assembly.aligning .flask-neck,
+.flask-assembly.aligning .flask-side-arm {
+  border-color: #38bdf8;
 }
 
 .flask-neck-wrap {
@@ -591,14 +605,15 @@ body {
   top: 66px;
   left: 10px;
   right: 10px;
-  background: rgba(15, 23, 42, 0.94);
-  border: 1.5px solid #38bdf8;
-  border-radius: 8px;
-  padding: 8px 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #38bdf8;
+  border-radius: 7px;
+  padding: 6px 8px;
   z-index: 9;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .align-panel.hidden {
@@ -606,30 +621,10 @@ body {
 }
 
 .align-title {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: #7dd3fc;
-  text-align: center;
-}
-
-.align-panel input[type="range"] {
-  width: 100%;
-  accent-color: #38bdf8;
-  cursor: pointer;
-}
-
-.align-actions {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-}
-
-.mini-btn.ok {
-  background: #16a34a;
-}
-
-.mini-btn.ok:hover {
-  background: #15803d;
+  line-height: 1.3;
 }
 
 .flask-bulb {
