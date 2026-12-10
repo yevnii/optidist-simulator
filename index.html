@@ -56,8 +56,14 @@
           <div id="flaskChamber" class="chamber-visual flask-visual door-closed">
             <!-- 응축관 상단 연결부 (오른쪽 리시버 방향으로 연결) -->
             <div class="condenser-pipe">
-              <div class="condenser-label">응축관 (Condenser) →</div>
-              <div id="condenserStatusBadge" class="condenser-badge dirty">미청소</div>
+              <div class="condenser-header">
+                <div class="condenser-label">응축관 (Condenser) →</div>
+                <div id="condenserStatusBadge" class="condenser-badge dirty">미청소</div>
+              </div>
+              <div id="condenserTube" class="condenser-tube dirty">
+                <div class="condenser-residue"></div>
+                <div id="condenserSwab" class="condenser-swab"></div>
+              </div>
             </div>
 
             <!-- PT100 센서 -->

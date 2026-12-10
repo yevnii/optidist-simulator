@@ -266,6 +266,7 @@ const el = {
   flaskDoorGlass: document.getElementById("flaskDoorGlass"),
   receiverDoorGlass: document.getElementById("receiverDoorGlass"),
   condenserStatusBadge: document.getElementById("condenserStatusBadge"),
+  condenserTube: document.getElementById("condenserTube"),
   pt100Assembly: document.getElementById("pt100Assembly"),
   flaskAssembly: document.getElementById("flaskAssembly"),
   flaskLiquid: document.getElementById("flaskLiquid"),
@@ -377,9 +378,15 @@ function toggleReceiverDoor() {
 
 function cleanCondenser() {
   if (state.running) return;
+  el.condenserTube.classList.remove("cleaning");
+  void el.condenserTube.offsetWidth; // reflow for animation restart
+  el.condenserTube.classList.add("cleaning");
   state.condenserCleaned = true;
   addLog("응축관 내부 Swab 청소 완료. (오염 감지 센서 정상)", "ok");
   updateUI();
+  setTimeout(() => {
+    el.condenserTube.classList.remove("cleaning");
+  }, 1000);
 }
 
 function addBoilingStones() {
@@ -711,15 +718,18 @@ function updateUI() {
   el.btnFlaskDoor.textContent = state.flaskDoorOpen ? "도어 닫기" : "도어 열기";
   el.btnReceiverDoor.textContent = state.receiverDoorOpen ? "도어 닫기" : "도어 열기";
 
-  // Condenser badge
+  // Condenser badge & tube visual
   el.condenserStatusBadge.textContent = state.condenserCleaned ? "청소 완료" : "미청소";
   el.condenserStatusBadge.className = `condenser-badge ${state.condenserCleaned ? "clean" : "dirty"}`;
+  el.condenserTube.classList.toggle("clean", state.condenserCleaned);
+  el.condenserTube.classList.toggle("dirty", !state.condenserCleaned);
 
   // Assemblies
   el.flaskAssembly.classList.toggle("removed", !state.flaskMounted);
   el.flaskAssembly.classList.toggle("bumping", state.phase === "DISTILLING" && !state.boilingStonesAdded);
   el.boilingStones.classList.toggle("hidden", !state.boilingStonesAdded);
   el.pt100Assembly.classList.toggle("removed", !state.pt100Mounted);
+  el.pt100Assembly.querySelector(".pt100-head").textContent = state.pt100Mounted ? "PT100 ✓" : "PT100";
   el.receiverAssembly.classList.toggle("removed", !state.receiverMounted);
 
   // Liquid levels
