@@ -30,6 +30,9 @@ const SAMPLES = {
     condenserTemp: 0.5,
     chamberTemp: 15.0,
     apiGravity: 60.5,
+    liquidTop: "rgba(250, 204, 21, 0.86)",
+    liquidBottom: "rgba(234, 179, 8, 0.96)",
+    dropColor: "#FACC15",
     curve: [
       { pct: 0, temp: 36.2 },
       { pct: 5, temp: 46.8 },
@@ -54,6 +57,9 @@ const SAMPLES = {
     condenserTemp: 20.0,
     chamberTemp: 20.0,
     apiGravity: 44.8,
+    liquidTop: "rgba(224, 242, 254, 0.62)",
+    liquidBottom: "rgba(186, 230, 253, 0.78)",
+    dropColor: "#E0F2FE",
     curve: [
       { pct: 0, temp: 154.0 },
       { pct: 5, temp: 165.2 },
@@ -78,6 +84,9 @@ const SAMPLES = {
     condenserTemp: 20.0,
     chamberTemp: 20.0,
     apiGravity: 43.2,
+    liquidTop: "rgba(238, 242, 255, 0.66)",
+    liquidBottom: "rgba(219, 234, 254, 0.82)",
+    dropColor: "#DBEAFE",
     curve: [
       { pct: 0, temp: 158.5 },
       { pct: 5, temp: 170.0 },
@@ -102,6 +111,9 @@ const SAMPLES = {
     condenserTemp: 60.0,
     chamberTemp: 20.0,
     apiGravity: 36.8,
+    liquidTop: "rgba(217, 155, 38, 0.86)",
+    liquidBottom: "rgba(161, 98, 7, 0.96)",
+    dropColor: "#D99B26",
     curve: [
       { pct: 0, temp: 176.4 },
       { pct: 5, temp: 198.2 },
@@ -812,7 +824,14 @@ function updateUI() {
   el.pt100Assembly.querySelector(".pt100-head").textContent = state.pt100Mounted ? "PT100 ✓" : "PT100";
   el.receiverAssembly.classList.toggle("removed", !state.receiverMounted);
 
-  // Liquid levels
+  // Liquid levels & sample-specific color
+  const topCol = sample.liquidTop || "rgba(224, 242, 254, 0.58)";
+  const botCol = sample.liquidBottom || "rgba(186, 230, 253, 0.72)";
+  const liqBg = `linear-gradient(180deg, ${topCol}, ${botCol})`;
+  el.flaskLiquid.style.background = liqBg;
+  el.receiverLiquid.style.background = liqBg;
+  el.dripDrop.style.background = sample.dropColor || "#E0F2FE";
+
   const flaskRemainPct = state.sampleFilled ? Math.max(2, 72 * (1 - state.recoveryMl / 100)) : 0;
   el.flaskLiquid.style.height = `${flaskRemainPct}%`;
   el.flaskBubbles.classList.toggle("boiling", state.phase === "DISTILLING");
