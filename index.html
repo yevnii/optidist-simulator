@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OptiDist 2 — 자동 증류 시험기 시뮬레이터 (ASTM D86)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div id="methodBadge" class="brand-badge">ASTM D86</div>
+      <div>
+        <h1>OptiDist 2 자동 증류 시험기 시뮬레이터</h1>
+        <p class="subtitle">다솔인스트루먼트㈜ Automated Distillation Analyzer 가상 운전 실습</p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="mode-switch">
+        <button id="btnModePractice" class="mode-btn active" title="절차 안내를 보며 자유롭게 실습">가이드 실습</button>
+        <button id="btnModeExam" class="mode-btn" title="안내 없이 SOP 순서대로 직접 조작하여 점수 평가">실전 평가</button>
+      </div>
+      <div class="speed-control">
+        <span>배속:</span>
+        <button class="speed-btn" data-speed="1">1x</button>
+        <button class="speed-btn active" data-speed="10">10x</button>
+        <button class="speed-btn" data-speed="30">30x</button>
+        <button class="speed-btn" data-speed="60">60x</button>
+        <button class="speed-btn" data-speed="120">120x</button>
+      </div>
+      <button id="btnResetAll" class="btn-secondary">초기화</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 좌측: 실제 시험기기 전면부 인터랙티브 패널 -->
+    <section class="analyzer-chassis" aria-label="OptiDist 2 본체">
+      <div class="chassis-header">
+        <span class="model-tag">PAC / HERZOG <strong>OptiDist 2</strong></span>
+        <div class="status-leds">
+          <span class="led-item"><i id="ledPower" class="led on"></i> POWER</span>
+          <span class="led-item"><i id="ledCool" class="led"></i> THERMOSIPHON</span>
+          <span class="led-item"><i id="ledHeat" class="led"></i> HEATER</span>
+          <span class="led-item"><i id="ledFire" class="led"></i> FIRE SAFE</span>
+        </div>
+      </div>
+
+      <div class="chassis-body">
+        <!-- 좌측 영역: 증류 플라스크실 + 히터 (세로 풀사이즈) -->
+        <div class="chamber-card flask-chamber-card">
+          <div class="chamber-title">
+            <span>① 증류 플라스크실 (Distillation Chamber)</span>
+            <button id="btnFlaskDoor" class="mini-btn">도어 열기</button>
+          </div>
+
+          <div id="flaskChamber" class="chamber-visual flask-visual door-closed">
+            <!-- 응축관 상단 연결부 (오른쪽 리시버 방향으로 연결) -->
+            <div class="condenser-pipe">
+              <div class="condenser-label">응축관 (Condenser) →</div>
+              <div id="condenserStatusBadge" class="condenser-badge dirty">미청소</div>
+            </div>
+
+            <!-- PT100 센서 -->
+            <div id="pt100Assembly" class="pt100-assembly removed" title="클릭하여 PT100 온도센서 장착/분리">
+              <div class="pt100-head">PT100</div>
+              <div class="pt100-probe"></div>
+            </div>
+
+            <!-- 125mL 증류 플라스크 -->
+            <div id="flaskAssembly" class="flask-assembly removed" title="클릭하여 증류 플라스크 장착/분리">
+              <div class="flask-neck"></div>
+              <div class="flask-bulb">
+                <div id="flaskLiquid" class="flask-liquid" style="height: 0%"></div>
+                <div id="flaskBubbles" class="flask-bubbles"></div>
+              </div>
+              <span class="part-tag">125 mL Flask</span>
+            </div>
+
+            <!-- 히터 및 받침대 -->
+            <div class="heater-unit">
+              <div id="heaterGlow" class="heater-glow"></div>
+              <div class="heater-plate">히터 플레이트 (<span id="heaterTempReadout">25.0</span>℃)</div>
+            </div>
+
+            <!-- 소화 노즐 -->
+            <div id="fireOverlay" class="fire-overlay hidden">
+              <div class="fire-alert-box">🔥 화재 감지! 자동 소화 시스템 작동 중</div>
+            </div>
+
+            <!-- 도어 유리 커버 -->
+            <div id="flaskDoorGlass" class="door-glass">
+              <span>도어 닫힘 (클릭하여 열기)</span>
+            </div>
+          </div>
+
+          <div class="chamber-actions">
+            <button id="btnCleanCondenser" class="action-btn">응축관 청소 (Swab)</button>
+            <button id="btnFillFlask" class="action-btn">시료 100mL 주입</button>
+            <button id="btnMountFlask" class="action-btn">플라스크 장착</button>
+            <button id="btnMountPT100" class="action-btn">PT100 센서 장착</button>
+          </div>
+        </div>
+
+        <!-- 우측 영역: 위 = 시험 내용 표시판(HMI), 아래 = 리시버실 -->
+        <div class="chassis-right-col">
+          <!-- 우측 상단: 터치스크린 HMI 컨트롤러 -->
+          <div class="hmi-panel">
+            <div class="hmi-bezel">
+              <div class="hmi-screen">
+                <div class="hmi-status-bar">
+                  <span id="hmiStateText">READY - STANDBY</span>
+                  <span id="hmiClock">00:00</span>
+                </div>
+
+                <div class="hmi-speed-bar">
+                  <span>시뮬레이션 속도:</span>
+                  <div class="hmi-speed-btns">
+                    <button class="speed-btn" data-speed="1">1x</button>
+                    <button class="speed-btn active" data-speed="10">10x</button>
+                    <button class="speed-btn" data-speed="30">30x</button>
+                    <button class="speed-btn" data-speed="60">60x</button>
+                    <button class="speed-btn" data-speed="120">120x</button>
+                  </div>
+                </div>
+
+                <div class="hmi-method-grid">
+                  <div class="hmi-sample-select">
+                    <label for="methodSelect">적용 시험법 (Test Method):</label>
+                    <select id="methodSelect">
+                      <option value="ASTM D86">ASTM D86 (석유제품 대기압 증류)</option>
+                      <option value="ISO 3405">ISO 3405 / IP 123 (국제표준 증류)</option>
+                      <option value="ASTM D850">ASTM D850 (방향족 탄화수소 증류)</option>
+                      <option value="ASTM D1078">ASTM D1078 / IP 195 (휘발성 유기액체)</option>
+                      <option value="DEF STAN 91-091">DEF STAN 91-091 (항공 터빈 연료)</option>
+                    </select>
+                  </div>
+                  <div class="hmi-sample-select">
+                    <label for="sampleSelect">시험 시료 / 규격 그룹:</label>
+                    <select id="sampleSelect"></select>
+                  </div>
+                </div>
+
+                <div class="hmi-top-row">
+                  <div class="hmi-metrics-grid">
+                    <div class="metric-box">
+                      <span class="m-label">증기 온도 (Vapor)</span>
+                      <strong id="hmiVaporTemp" class="m-val">24.5 ℃</strong>
+                    </div>
+                    <div class="metric-box">
+                      <span class="m-label">회수량 (Recovery)</span>
+                      <strong id="hmiRecoveryVol" class="m-val">0.0 mL</strong>
+                    </div>
+                    <div class="metric-box">
+                      <span class="m-label">증류 속도 (Rate)</span>
+                      <strong id="hmiRate" class="m-val">0.0 mL/min</strong>
+                    </div>
+                    <div class="metric-box">
+                      <span class="m-label">응축조 (Condenser)</span>
+                      <strong id="hmiCondTemp" class="m-val">20.0 ℃</strong>
+                    </div>
+                  </div>
+
+                  <!-- 실시간 증류 곡선 캔버스 -->
+                  <div class="hmi-chart-wrap">
+                    <canvas id="distillationChart" width="320" height="150"></canvas>
+                  </div>
+                </div>
+
+                <!-- 핵심 이벤트 포인트 요약 -->
+                <div class="hmi-key-points">
+                  <div><span>IBP:</span> <b id="valIBP">--.-</b>℃</div>
+                  <div><span>T10:</span> <b id="valT10">--.-</b>℃</div>
+                  <div><span>T50:</span> <b id="valT50">--.-</b>℃</div>
+                  <div><span>T90:</span> <b id="valT90">--.-</b>℃</div>
+                  <div><span>FBP:</span> <b id="valFBP">--.-</b>℃</div>
+                </div>
+
+                <div class="hmi-buttons">
+                  <button id="btnStartTest" class="hmi-btn start">▶ START</button>
+                  <button id="btnStopTest" class="hmi-btn stop" disabled>■ STOP</button>
+                  <button id="btnFireTest" class="hmi-btn warn" title="화재 감지 및 자동 소화 시뮬레이션">🔥 소화 테스트</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측 하단 (표시판 밑): 리시버실 -->
+          <div class="chamber-card receiver-chamber-card">
+            <div class="chamber-title">
+              <span>② 리시버실 (Receiver Chamber)</span>
+              <button id="btnReceiverDoor" class="mini-btn">도어 열기</button>
+            </div>
+
+            <div class="receiver-layout">
+              <div id="receiverChamber" class="chamber-visual receiver-visual door-closed">
+                <div class="drip-tip">
+                  <div class="tip-nozzle"></div>
+                  <div id="dripDrop" class="drip-drop"></div>
+                </div>
+
+                <div id="receiverAssembly" class="receiver-assembly removed" title="클릭하여 100mL 메스실린더 장착/분리">
+                  <div class="cylinder-body">
+                    <div class="cylinder-scale">
+                      <span>100</span><span>80</span><span>60</span><span>40</span><span>20</span>
+                    </div>
+                    <div id="receiverLiquid" class="receiver-liquid" style="height: 0%"></div>
+                    <div id="levelFollower" class="level-follower" style="bottom: 0%">◀ Optical</div>
+                  </div>
+                  <div class="cylinder-base"></div>
+                  <span class="part-tag">100 mL Receiver</span>
+                </div>
+
+                <div class="chamber-temp-tag">
+                  챔버 온도: <strong id="receiverChamberTemp">20.0</strong>℃
+                </div>
+
+                <div id="receiverDoorGlass" class="door-glass">
+                  <span>도어 닫힘 (클릭하여 열기)</span>
+                </div>
+              </div>
+
+              <div class="receiver-side-actions">
+                <button id="btnMountReceiver" class="action-btn">메스실린더 장착</button>
+                <button id="btnMeasureResidue" class="action-btn" disabled>잔량 측정 (시험 후)</button>
+                <div class="receiver-note">
+                  광학 레벨 팔로워(Optical Level Follower)가<br />
+                  리시버실 내부 액면을 실시간 추적합니다.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 우측 사이드바: SOP 절차 가이드, 로그, 최종 성적표 -->
+    <aside class="sidebar">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>시험 절차 체크리스트 (SOP)</h2>
+          <span id="sopProgress" class="badge">0 / 7</span>
+        </div>
+        <ol id="sopList" class="sop-list">
+          <li data-step="condenser">1. 응축관 청소(Swab) 실시</li>
+          <li data-step="sample">2. 시료 선택 및 플라스크에 100 mL 주입</li>
+          <li data-step="flask">3. 증류 플라스크 장착 및 도어 열기/닫기</li>
+          <li data-step="pt100">4. PT100 온도센서 장착</li>
+          <li data-step="receiver">5. 100 mL 메스실린더(리시버) 장착</li>
+          <li data-step="doors">6. 플라스크실 & 리시버실 도어 모두 닫기</li>
+          <li data-step="run">7. START 버튼으로 자동 증류 시험 실행</li>
+        </ol>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>장비 동작 로그</h2>
+          <span id="scoreBadge" class="badge score">점수: 100</span>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </div>
+
+      <div id="resultCard" class="panel-card result-card hidden">
+        <div class="panel-header">
+          <h2 id="reportTitle">시험 성적서 (ASTM D86 Report)</h2>
+          <span id="gradeBadge" class="badge grade">S</span>
+        </div>
+        <div id="resultBody" class="result-body"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

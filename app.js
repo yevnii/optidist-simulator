@@ -1,0 +1,857 @@
+// OptiDist 2 (Multi-Method) Interactive Simulator
+
+const METHODS = {
+  "ASTM D86": {
+    label: "ASTM D86",
+    samples: ["gasoline", "jet", "kerosene", "diesel"]
+  },
+  "ISO 3405": {
+    label: "ISO 3405 / IP 123",
+    samples: ["gasoline", "jet", "kerosene", "diesel"]
+  },
+  "ASTM D850": {
+    label: "ASTM D850",
+    samples: ["toluene", "xylene", "benzene"]
+  },
+  "ASTM D1078": {
+    label: "ASTM D1078 / IP 195",
+    samples: ["methanol", "acetone", "ethyl_acetate"]
+  },
+  "DEF STAN 91-091": {
+    label: "DEF STAN 91-091",
+    samples: ["jet"]
+  }
+};
+
+const SAMPLES = {
+  gasoline: {
+    name: "휘발유 (Gasoline)",
+    group: "Group 1",
+    condenserTemp: 0.5,
+    chamberTemp: 15.0,
+    apiGravity: 60.5,
+    curve: [
+      { pct: 0, temp: 36.2 },
+      { pct: 5, temp: 46.8 },
+      { pct: 10, temp: 54.5 },
+      { pct: 20, temp: 67.2 },
+      { pct: 30, temp: 81.4 },
+      { pct: 40, temp: 96.0 },
+      { pct: 50, temp: 110.5 },
+      { pct: 60, temp: 124.8 },
+      { pct: 70, temp: 139.2 },
+      { pct: 80, temp: 154.6 },
+      { pct: 90, temp: 173.4 },
+      { pct: 95, temp: 189.0 },
+      { pct: 98, temp: 204.5 }
+    ],
+    residueMl: 1.1,
+    lossMl: 0.9
+  },
+  jet: {
+    name: "항공유 (Jet A-1)",
+    group: "Group 3",
+    condenserTemp: 20.0,
+    chamberTemp: 20.0,
+    apiGravity: 44.8,
+    curve: [
+      { pct: 0, temp: 154.0 },
+      { pct: 5, temp: 165.2 },
+      { pct: 10, temp: 171.8 },
+      { pct: 20, temp: 180.5 },
+      { pct: 30, temp: 188.4 },
+      { pct: 40, temp: 196.2 },
+      { pct: 50, temp: 204.6 },
+      { pct: 60, temp: 213.8 },
+      { pct: 70, temp: 223.5 },
+      { pct: 80, temp: 234.7 },
+      { pct: 90, temp: 248.2 },
+      { pct: 95, temp: 258.6 },
+      { pct: 98.5, temp: 268.4 }
+    ],
+    residueMl: 1.0,
+    lossMl: 0.5
+  },
+  kerosene: {
+    name: "등유 (Kerosene)",
+    group: "Group 3",
+    condenserTemp: 20.0,
+    chamberTemp: 20.0,
+    apiGravity: 43.2,
+    curve: [
+      { pct: 0, temp: 158.5 },
+      { pct: 5, temp: 170.0 },
+      { pct: 10, temp: 177.2 },
+      { pct: 20, temp: 187.4 },
+      { pct: 30, temp: 196.5 },
+      { pct: 40, temp: 205.8 },
+      { pct: 50, temp: 215.2 },
+      { pct: 60, temp: 225.4 },
+      { pct: 70, temp: 236.0 },
+      { pct: 80, temp: 247.5 },
+      { pct: 90, temp: 261.8 },
+      { pct: 95, temp: 272.4 },
+      { pct: 98.5, temp: 281.0 }
+    ],
+    residueMl: 1.1,
+    lossMl: 0.4
+  },
+  diesel: {
+    name: "경유 (Diesel)",
+    group: "Group 4",
+    condenserTemp: 60.0,
+    chamberTemp: 20.0,
+    apiGravity: 36.8,
+    curve: [
+      { pct: 0, temp: 176.4 },
+      { pct: 5, temp: 198.2 },
+      { pct: 10, temp: 212.5 },
+      { pct: 20, temp: 232.0 },
+      { pct: 30, temp: 249.5 },
+      { pct: 40, temp: 265.2 },
+      { pct: 50, temp: 280.4 },
+      { pct: 60, temp: 295.8 },
+      { pct: 70, temp: 311.5 },
+      { pct: 80, temp: 328.6 },
+      { pct: 90, temp: 348.2 },
+      { pct: 95, temp: 361.4 },
+      { pct: 98.5, temp: 371.8 }
+    ],
+    residueMl: 1.2,
+    lossMl: 0.3
+  },
+  toluene: {
+    name: "톨루엔 (Toluene, 공업용)",
+    group: "Aromatic",
+    condenserTemp: 25.0,
+    chamberTemp: 20.0,
+    isNarrowRange: true,
+    curve: [
+      { pct: 0, temp: 110.1 },
+      { pct: 10, temp: 110.4 },
+      { pct: 50, temp: 110.6 },
+      { pct: 90, temp: 110.8 },
+      { pct: 95, temp: 110.9 },
+      { pct: 99.0, temp: 111.1 }
+    ],
+    residueMl: 0.5,
+    lossMl: 0.5
+  },
+  xylene: {
+    name: "자일렌 (Mixed Xylene)",
+    group: "Aromatic",
+    condenserTemp: 25.0,
+    chamberTemp: 20.0,
+    isNarrowRange: true,
+    curve: [
+      { pct: 0, temp: 138.2 },
+      { pct: 10, temp: 138.8 },
+      { pct: 50, temp: 139.4 },
+      { pct: 90, temp: 140.2 },
+      { pct: 95, temp: 140.6 },
+      { pct: 98.8, temp: 141.1 }
+    ],
+    residueMl: 0.7,
+    lossMl: 0.5
+  },
+  benzene: {
+    name: "벤젠 (Benzene)",
+    group: "Aromatic",
+    condenserTemp: 20.0,
+    chamberTemp: 20.0,
+    isNarrowRange: true,
+    curve: [
+      { pct: 0, temp: 79.8 },
+      { pct: 10, temp: 80.0 },
+      { pct: 50, temp: 80.1 },
+      { pct: 90, temp: 80.2 },
+      { pct: 95, temp: 80.3 },
+      { pct: 99.1, temp: 80.5 }
+    ],
+    residueMl: 0.4,
+    lossMl: 0.5
+  },
+  methanol: {
+    name: "메탄올 (Methanol)",
+    group: "Solvent",
+    condenserTemp: 15.0,
+    chamberTemp: 20.0,
+    isNarrowRange: true,
+    curve: [
+      { pct: 0, temp: 64.3 },
+      { pct: 10, temp: 64.5 },
+      { pct: 50, temp: 64.7 },
+      { pct: 90, temp: 64.8 },
+      { pct: 95, temp: 64.9 },
+      { pct: 99.0, temp: 65.1 }
+    ],
+    residueMl: 0.4,
+    lossMl: 0.6
+  },
+  acetone: {
+    name: "아세톤 (Acetone)",
+    group: "Solvent",
+    condenserTemp: 5.0,
+    chamberTemp: 15.0,
+    isNarrowRange: true,
+    curve: [
+      { pct: 0, temp: 55.8 },
+      { pct: 10, temp: 56.0 },
+      { pct: 50, temp: 56.2 },
+      { pct: 90, temp: 56.4 },
+      { pct: 95, temp: 56.5 },
+      { pct: 98.8, temp: 56.7 }
+    ],
+    residueMl: 0.4,
+    lossMl: 0.8
+  },
+  ethyl_acetate: {
+    name: "에틸아세테이트 (Ethyl Acetate)",
+    group: "Solvent",
+    condenserTemp: 15.0,
+    chamberTemp: 20.0,
+    isNarrowRange: true,
+    curve: [
+      { pct: 0, temp: 76.6 },
+      { pct: 10, temp: 76.9 },
+      { pct: 50, temp: 77.1 },
+      { pct: 90, temp: 77.4 },
+      { pct: 95, temp: 77.6 },
+      { pct: 98.8, temp: 77.9 }
+    ],
+    residueMl: 0.6,
+    lossMl: 0.6
+  }
+};
+
+const state = {
+  mode: "practice", // 'practice' | 'exam'
+  speed: 10,
+  methodKey: "ASTM D86",
+  condenserCleaned: false,
+  flaskDoorOpen: false,
+  receiverDoorOpen: false,
+  sampleFilled: false,
+  flaskMounted: false,
+  pt100Mounted: false,
+  receiverMounted: false,
+  sampleKey: "gasoline",
+  running: false,
+  finished: false,
+  residueMeasured: false,
+  fireTriggered: false,
+  elapsedSec: 0,
+  phase: "IDLE", // IDLE | PREHEAT | DISTILLING | COOLING | DONE
+  vaporTemp: 24.5,
+  heaterTemp: 25.0,
+  recoveryMl: 0,
+  distillRate: 0,
+  recordedPoints: [], // { pct, temp }
+  keyTemps: { IBP: null, T10: null, T50: null, T90: null, FBP: null },
+  score: 100,
+  timerId: null
+};
+
+// DOM Elements
+const el = {
+  btnModePractice: document.getElementById("btnModePractice"),
+  btnModeExam: document.getElementById("btnModeExam"),
+  btnResetAll: document.getElementById("btnResetAll"),
+  btnFlaskDoor: document.getElementById("btnFlaskDoor"),
+  btnReceiverDoor: document.getElementById("btnReceiverDoor"),
+  flaskChamber: document.getElementById("flaskChamber"),
+  receiverChamber: document.getElementById("receiverChamber"),
+  flaskDoorGlass: document.getElementById("flaskDoorGlass"),
+  receiverDoorGlass: document.getElementById("receiverDoorGlass"),
+  condenserStatusBadge: document.getElementById("condenserStatusBadge"),
+  pt100Assembly: document.getElementById("pt100Assembly"),
+  flaskAssembly: document.getElementById("flaskAssembly"),
+  flaskLiquid: document.getElementById("flaskLiquid"),
+  flaskBubbles: document.getElementById("flaskBubbles"),
+  heaterGlow: document.getElementById("heaterGlow"),
+  heaterTempReadout: document.getElementById("heaterTempReadout"),
+  fireOverlay: document.getElementById("fireOverlay"),
+  dripDrop: document.getElementById("dripDrop"),
+  receiverAssembly: document.getElementById("receiverAssembly"),
+  receiverLiquid: document.getElementById("receiverLiquid"),
+  levelFollower: document.getElementById("levelFollower"),
+  receiverChamberTemp: document.getElementById("receiverChamberTemp"),
+  btnCleanCondenser: document.getElementById("btnCleanCondenser"),
+  btnFillFlask: document.getElementById("btnFillFlask"),
+  btnMountFlask: document.getElementById("btnMountFlask"),
+  btnMountPT100: document.getElementById("btnMountPT100"),
+  btnMountReceiver: document.getElementById("btnMountReceiver"),
+  btnMeasureResidue: document.getElementById("btnMeasureResidue"),
+  methodBadge: document.getElementById("methodBadge"),
+  methodSelect: document.getElementById("methodSelect"),
+  sampleSelect: document.getElementById("sampleSelect"),
+  reportTitle: document.getElementById("reportTitle"),
+  hmiStateText: document.getElementById("hmiStateText"),
+  hmiClock: document.getElementById("hmiClock"),
+  hmiVaporTemp: document.getElementById("hmiVaporTemp"),
+  hmiRecoveryVol: document.getElementById("hmiRecoveryVol"),
+  hmiRate: document.getElementById("hmiRate"),
+  hmiCondTemp: document.getElementById("hmiCondTemp"),
+  valIBP: document.getElementById("valIBP"),
+  valT10: document.getElementById("valT10"),
+  valT50: document.getElementById("valT50"),
+  valT90: document.getElementById("valT90"),
+  valFBP: document.getElementById("valFBP"),
+  btnStartTest: document.getElementById("btnStartTest"),
+  btnStopTest: document.getElementById("btnStopTest"),
+  btnFireTest: document.getElementById("btnFireTest"),
+  ledCool: document.getElementById("ledCool"),
+  ledHeat: document.getElementById("ledHeat"),
+  ledFire: document.getElementById("ledFire"),
+  sopList: document.getElementById("sopList"),
+  sopProgress: document.getElementById("sopProgress"),
+  scoreBadge: document.getElementById("scoreBadge"),
+  logBox: document.getElementById("logBox"),
+  resultCard: document.getElementById("resultCard"),
+  resultBody: document.getElementById("resultBody"),
+  gradeBadge: document.getElementById("gradeBadge"),
+  chartCanvas: document.getElementById("distillationChart")
+};
+
+const ctx = el.chartCanvas.getContext("2d");
+
+function addLog(msg, type = "info") {
+  const div = document.createElement("div");
+  div.className = `log-entry ${type}`;
+  const timeStr = formatClock(state.elapsedSec);
+  div.textContent = `[${timeStr}] ${msg}`;
+  el.logBox.appendChild(div);
+  el.logBox.scrollTop = el.logBox.scrollHeight;
+}
+
+function penalize(points, reason) {
+  state.score = Math.max(0, state.score - points);
+  addLog(`⚠ 감점 (-${points}점): ${reason}`, "warn");
+  updateUI();
+}
+
+function formatClock(totalSec) {
+  const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+  const s = String(Math.floor(totalSec % 60)).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function interpolateTemp(curve, pct) {
+  if (pct <= curve[0].pct) return curve[0].temp;
+  const last = curve[curve.length - 1];
+  if (pct >= last.pct) return last.temp;
+  for (let i = 0; i < curve.length - 1; i++) {
+    const a = curve[i];
+    const b = curve[i + 1];
+    if (pct >= a.pct && pct <= b.pct) {
+      const t = (pct - a.pct) / (b.pct - a.pct);
+      return a.temp + t * (b.temp - a.temp);
+    }
+  }
+  return last.temp;
+}
+
+function toggleFlaskDoor() {
+  if (state.running) {
+    penalize(10, "시험 가동 중 증류실 도어를 열려고 시도했습니다.");
+    return;
+  }
+  state.flaskDoorOpen = !state.flaskDoorOpen;
+  addLog(`증류 플라스크실 도어 ${state.flaskDoorOpen ? "열림" : "닫힘"}.`);
+  updateUI();
+}
+
+function toggleReceiverDoor() {
+  if (state.running) {
+    penalize(10, "시험 가동 중 리시버실 도어를 열려고 시도했습니다.");
+    return;
+  }
+  state.receiverDoorOpen = !state.receiverDoorOpen;
+  addLog(`리시버실 도어 ${state.receiverDoorOpen ? "열림" : "닫힘"}.`);
+  updateUI();
+}
+
+function cleanCondenser() {
+  if (state.running) return;
+  state.condenserCleaned = true;
+  addLog("응축관 내부 Swab 청소 완료. (오염 감지 센서 정상)", "ok");
+  updateUI();
+}
+
+function fillFlask() {
+  if (state.running) return;
+  if (state.flaskMounted) {
+    penalize(5, "플라스크를 장비에서 분리한 상태에서 100 mL 시료를 계량 주입해야 합니다.");
+    return;
+  }
+  state.sampleFilled = true;
+  addLog(`${SAMPLES[state.sampleKey].name} 100.0 mL를 125 mL 증류 플라스크에 주입했습니다.`, "ok");
+  updateUI();
+}
+
+function mountFlask() {
+  if (state.running) return;
+  if (!state.flaskDoorOpen) {
+    penalize(5, "증류실 도어가 닫혀 있습니다. 도어를 먼저 열어주세요.");
+    return;
+  }
+  if (!state.sampleFilled) {
+    penalize(5, "시료를 주입하지 않은 빈 플라스크를 장착하려 했습니다.");
+    return;
+  }
+  state.flaskMounted = !state.flaskMounted;
+  if (!state.flaskMounted) {
+    state.pt100Mounted = false;
+  }
+  addLog(state.flaskMounted ? "125 mL 증류 플라스크를 히터 받침대에 장착했습니다." : "증류 플라스크를 분리했습니다.", "ok");
+  updateUI();
+}
+
+function mountPT100() {
+  if (state.running) return;
+  if (!state.flaskDoorOpen) {
+    penalize(5, "증류실 도어를 연 상태에서 PT100 센서를 장착하세요.");
+    return;
+  }
+  if (!state.flaskMounted) {
+    penalize(5, "증류 플라스크를 먼저 장착해야 PT100 센서를 삽입할 수 있습니다.");
+    return;
+  }
+  state.pt100Mounted = !state.pt100Mounted;
+  addLog(state.pt100Mounted ? "PT100 온도센서를 플라스크 목부 표준 위치에 정렬 장착했습니다." : "PT100 센서를 분리했습니다.", "ok");
+  updateUI();
+}
+
+function mountReceiver() {
+  if (state.running) return;
+  if (!state.receiverDoorOpen) {
+    penalize(5, "리시버실 도어를 먼저 열어주세요.");
+    return;
+  }
+  state.receiverMounted = !state.receiverMounted;
+  addLog(state.receiverMounted ? "100 mL 메스실린더(리시버)를 드립 팁 하단에 장착했습니다." : "메스실린더를 분리했습니다.", "ok");
+  updateUI();
+}
+
+function startTest() {
+  if (state.running) return;
+
+  const errors = [];
+  if (!state.condenserCleaned) errors.push("응축관 청소(Swab) 미실시");
+  if (!state.sampleFilled) errors.push("시료 100 mL 미주입");
+  if (!state.flaskMounted) errors.push("증류 플라스크 미장착");
+  if (!state.pt100Mounted) errors.push("PT100 온도센서 미장착");
+  if (!state.receiverMounted) errors.push("메스실린더(리시버) 미장착");
+  if (state.flaskDoorOpen || state.receiverDoorOpen) errors.push("안전 도어 미폐쇄");
+
+  if (errors.length > 0) {
+    penalize(15, `사전 점검 실패: ${errors.join(", ")}`);
+    return;
+  }
+
+  state.running = true;
+  state.finished = false;
+  state.residueMeasured = false;
+  state.fireTriggered = false;
+  state.elapsedSec = 0;
+  state.phase = "PREHEAT";
+  state.recoveryMl = 0;
+  state.distillRate = 0;
+  state.recordedPoints = [];
+  state.keyTemps = { IBP: null, T10: null, T50: null, T90: null, FBP: null };
+  el.resultCard.classList.add("hidden");
+
+  const sample = SAMPLES[state.sampleKey];
+  addLog(`[${state.methodKey}] 시험 시작: ${sample.name} (${sample.group}) — Thermosiphon 냉각 및 Optimizer 가열 시작`, "ok");
+
+  if (state.timerId) clearInterval(state.timerId);
+  state.timerId = setInterval(simulationTick, 200);
+  updateUI();
+}
+
+function stopTest(reason = "사용자에 의해 시험이 중단되었습니다.") {
+  if (!state.running) return;
+  state.running = false;
+  state.phase = "IDLE";
+  state.distillRate = 0;
+  if (state.timerId) clearInterval(state.timerId);
+  addLog(reason, "err");
+  updateUI();
+}
+
+function triggerFireSimulation() {
+  if (!state.running) {
+    addLog("시험 가동 중에만 화재 감지/자동 소화 시뮬레이션을 테스트할 수 있습니다.", "warn");
+    return;
+  }
+  state.fireTriggered = true;
+  el.fireOverlay.classList.remove("hidden");
+  addLog("🔥 [비상] 증류실 화재 감지! 자동 불활성 가스 소화 시스템 작동 및 히터 즉시 차단!", "err");
+  stopTest("자동 소화 시스템 작동으로 안전 정지 완료.");
+}
+
+function simulationTick() {
+  const dt = 0.2 * state.speed;
+  state.elapsedSec += dt;
+  const sample = SAMPLES[state.sampleKey];
+  const ibpTarget = sample.curve[0].temp;
+  const maxRecovery = sample.curve[sample.curve.length - 1].pct;
+
+  if (state.phase === "PREHEAT") {
+    // 예열 단계: IBP까지 가열 (약 90초 내외)
+    const heatSpeed = (ibpTarget - 24.5) / 65;
+    state.vaporTemp = Math.min(ibpTarget, state.vaporTemp + heatSpeed * dt);
+    state.heaterTemp = Math.min(420, state.vaporTemp + 45);
+
+    if (state.vaporTemp >= ibpTarget - 0.05) {
+      state.vaporTemp = ibpTarget;
+      state.phase = "DISTILLING";
+      state.keyTemps.IBP = Number(ibpTarget.toFixed(1));
+      state.recordedPoints.push({ pct: 0, temp: state.keyTemps.IBP });
+      addLog(`IBP (초기 끓는점) 감지: ${state.keyTemps.IBP.toFixed(1)}℃ (첫 방울 낙하)`, "ok");
+    }
+  } else if (state.phase === "DISTILLING") {
+    // 4~7 mL/min (평균 5.2 mL/min = 0.0867 mL/sec)
+    const jitter = (Math.random() - 0.5) * 0.4;
+    state.distillRate = Number((5.2 + jitter).toFixed(1));
+    const dVol = (state.distillRate / 60) * dt;
+    state.recoveryMl = Math.min(maxRecovery, state.recoveryMl + dVol);
+    state.vaporTemp = interpolateTemp(sample.curve, state.recoveryMl);
+    state.heaterTemp = Math.min(450, state.vaporTemp + 55);
+
+    const lastRecorded = state.recordedPoints[state.recordedPoints.length - 1];
+    if (!lastRecorded || state.recoveryMl - lastRecorded.pct >= 2.5) {
+      state.recordedPoints.push({
+        pct: Number(state.recoveryMl.toFixed(1)),
+        temp: Number(state.vaporTemp.toFixed(1))
+      });
+    }
+
+    if (state.recoveryMl >= 10 && state.keyTemps.T10 === null) {
+      state.keyTemps.T10 = Number(interpolateTemp(sample.curve, 10).toFixed(1));
+      addLog(`T10 (10% 유출 온도): ${state.keyTemps.T10.toFixed(1)}℃`);
+    }
+    if (state.recoveryMl >= 50 && state.keyTemps.T50 === null) {
+      state.keyTemps.T50 = Number(interpolateTemp(sample.curve, 50).toFixed(1));
+      addLog(`T50 (50% 유출 온도): ${state.keyTemps.T50.toFixed(1)}℃`);
+    }
+    if (state.recoveryMl >= 90 && state.keyTemps.T90 === null) {
+      state.keyTemps.T90 = Number(interpolateTemp(sample.curve, 90).toFixed(1));
+      addLog(`T90 (90% 유출 온도): ${state.keyTemps.T90.toFixed(1)}℃`);
+    }
+
+    if (state.recoveryMl >= maxRecovery) {
+      state.phase = "COOLING";
+      state.distillRate = 0;
+      state.keyTemps.FBP = Number(sample.curve[sample.curve.length - 1].temp.toFixed(1));
+      state.recordedPoints.push({ pct: maxRecovery, temp: state.keyTemps.FBP });
+      addLog(`FBP (최종 끓는점) 도달: ${state.keyTemps.FBP.toFixed(1)}℃ — 히터 OFF 및 냉각 시작`, "ok");
+    }
+  } else if (state.phase === "COOLING") {
+    state.heaterTemp = Math.max(40, state.heaterTemp - 18 * dt);
+    state.vaporTemp = Math.max(40, state.vaporTemp - 12 * dt);
+    if (state.heaterTemp <= 55) {
+      state.phase = "DONE";
+      state.running = false;
+      state.finished = true;
+      clearInterval(state.timerId);
+      addLog("증류 및 냉각 완료! 우측 '잔량 측정' 버튼을 눌러 최종 성적서를 생성하세요.", "ok");
+    }
+  }
+
+  updateUI();
+}
+
+function measureResidueAndFinish() {
+  if (!state.finished || state.residueMeasured) return;
+  state.residueMeasured = true;
+  const sample = SAMPLES[state.sampleKey];
+  const recoveryPct = Number((100 - sample.residueMl - sample.lossMl).toFixed(1));
+
+  // Cetane Index / Drivability Index / Distillation Range (D850, D1078)
+  let extraMetricLabel = "Drivability Index (DI)";
+  let extraMetricVal = "--";
+  if (sample.isNarrowRange) {
+    extraMetricLabel = "증류 범위 (DP - IBP)";
+    const range = (state.keyTemps.FBP || 0) - (state.keyTemps.IBP || 0);
+    extraMetricVal = `${range.toFixed(1)} ℃`;
+  } else if (state.sampleKey === "gasoline") {
+    const di = 1.5 * state.keyTemps.T10 + 3.0 * state.keyTemps.T50 + state.keyTemps.T90;
+    extraMetricVal = `${di.toFixed(1)} ℃`;
+  } else {
+    extraMetricLabel = "Calculated Cetane Index";
+    const t50 = state.keyTemps.T50 || 250;
+    const ci = 45.2 + 0.0892 * (t50 - 215) + 0.131 * ((sample.apiGravity || 40) - 35);
+    extraMetricVal = ci.toFixed(1);
+  }
+
+  let grade = "S";
+  if (state.score < 95) grade = "A";
+  if (state.score < 85) grade = "B";
+  if (state.score < 70) grade = "C";
+
+  el.reportTitle.textContent = `시험 성적서 (${state.methodKey})`;
+  el.gradeBadge.textContent = grade;
+  el.resultBody.innerHTML = `
+    <div class="result-item"><span>시험법 / 시료</span><strong>${state.methodKey} · ${sample.name}</strong></div>
+    <div class="result-item"><span>IBP / FBP</span><strong>${state.keyTemps.IBP}℃ / ${state.keyTemps.FBP}℃</strong></div>
+    <div class="result-item"><span>T10 / T50 / T90</span><strong>${state.keyTemps.T10} / ${state.keyTemps.T50} / ${state.keyTemps.T90}℃</strong></div>
+    <div class="result-item"><span>총 회수율 (Recovery)</span><strong>${recoveryPct} %</strong></div>
+    <div class="result-item"><span>잔량 / 손실</span><strong>${sample.residueMl} mL / ${sample.lossMl} mL</strong></div>
+    <div class="result-item"><span>${extraMetricLabel}</span><strong>${extraMetricVal}</strong></div>
+  `;
+  el.resultCard.classList.remove("hidden");
+  addLog(`최종 성적서 발행 완료 (SOP 점수: ${state.score}점, 등급 ${grade})`, "ok");
+  updateUI();
+}
+
+function drawChart() {
+  const w = el.chartCanvas.width;
+  const h = el.chartCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = 14 + ((h - 32) * i) / 4;
+    ctx.beginPath();
+    ctx.moveTo(34, y);
+    ctx.lineTo(w - 10, y);
+    ctx.stroke();
+  }
+  for (let i = 0; i <= 5; i++) {
+    const x = 34 + ((w - 44) * i) / 5;
+    ctx.beginPath();
+    ctx.moveTo(x, 14);
+    ctx.lineTo(x, h - 18);
+    ctx.stroke();
+  }
+
+  // Labels
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "10px sans-serif";
+  ctx.fillText("400℃", 2, 18);
+  ctx.fillText("200℃", 2, h / 2);
+  ctx.fillText("0℃", 10, h - 18);
+  ctx.fillText("0%", 32, h - 5);
+  ctx.fillText("50%", w / 2, h - 5);
+  ctx.fillText("100%", w - 30, h - 5);
+
+  if (state.recordedPoints.length < 1) return;
+
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  state.recordedPoints.forEach((pt, idx) => {
+    const x = 34 + (pt.pct / 100) * (w - 44);
+    const y = h - 18 - (Math.min(400, pt.temp) / 400) * (h - 32);
+    if (idx === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function updateSOPChecklist() {
+  const checks = {
+    condenser: state.condenserCleaned,
+    sample: state.sampleFilled,
+    flask: state.flaskMounted,
+    pt100: state.pt100Mounted,
+    receiver: state.receiverMounted,
+    doors: state.flaskMounted && state.receiverMounted && !state.flaskDoorOpen && !state.receiverDoorOpen,
+    run: state.running || state.finished
+  };
+
+  let doneCount = 0;
+  const items = el.sopList.querySelectorAll("li");
+  items.forEach((li) => {
+    const key = li.dataset.step;
+    const isDone = checks[key];
+    if (isDone) doneCount++;
+    li.classList.toggle("done", isDone);
+    li.classList.toggle("hidden-hint", state.mode === "exam" && !isDone);
+  });
+  el.sopProgress.textContent = `${doneCount} / ${items.length}`;
+}
+
+function updateUI() {
+  const sample = SAMPLES[state.sampleKey];
+
+  // Doors
+  el.flaskChamber.classList.toggle("door-closed", !state.flaskDoorOpen);
+  el.receiverChamber.classList.toggle("door-closed", !state.receiverDoorOpen);
+  el.btnFlaskDoor.textContent = state.flaskDoorOpen ? "도어 닫기" : "도어 열기";
+  el.btnReceiverDoor.textContent = state.receiverDoorOpen ? "도어 닫기" : "도어 열기";
+
+  // Condenser badge
+  el.condenserStatusBadge.textContent = state.condenserCleaned ? "청소 완료" : "미청소";
+  el.condenserStatusBadge.className = `condenser-badge ${state.condenserCleaned ? "clean" : "dirty"}`;
+
+  // Assemblies
+  el.flaskAssembly.classList.toggle("removed", !state.flaskMounted);
+  el.pt100Assembly.classList.toggle("removed", !state.pt100Mounted);
+  el.receiverAssembly.classList.toggle("removed", !state.receiverMounted);
+
+  // Liquid levels
+  const flaskRemainPct = state.sampleFilled ? Math.max(2, 72 * (1 - state.recoveryMl / 100)) : 0;
+  el.flaskLiquid.style.height = `${flaskRemainPct}%`;
+  el.flaskBubbles.classList.toggle("boiling", state.phase === "DISTILLING");
+
+  el.receiverLiquid.style.height = `${state.recoveryMl}%`;
+  el.levelFollower.style.bottom = `${Math.min(92, state.recoveryMl)}%`;
+
+  // Heater & LEDs
+  const heating = state.phase === "PREHEAT" || state.phase === "DISTILLING";
+  el.heaterGlow.classList.toggle("active", heating);
+  el.heaterTempReadout.textContent = state.heaterTemp.toFixed(1);
+  el.dripDrop.classList.toggle("falling", state.phase === "DISTILLING");
+
+  el.ledCool.className = `led ${state.running ? "on" : ""}`;
+  el.ledHeat.className = `led ${heating ? "amber" : ""}`;
+  el.ledFire.className = `led ${state.fireTriggered ? "danger" : "on"}`;
+
+  // HMI metrics
+  el.hmiStateText.textContent = state.phase === "IDLE" ? "READY - STANDBY" : `RUNNING - ${state.phase}`;
+  el.hmiClock.textContent = formatClock(state.elapsedSec);
+  el.hmiVaporTemp.textContent = `${state.vaporTemp.toFixed(1)} ℃`;
+  el.hmiRecoveryVol.textContent = `${state.recoveryMl.toFixed(1)} mL`;
+  el.hmiRate.textContent = `${state.distillRate.toFixed(1)} mL/min`;
+  el.hmiCondTemp.textContent = `${sample.condenserTemp.toFixed(1)} ℃`;
+  el.receiverChamberTemp.textContent = sample.chamberTemp.toFixed(1);
+
+  el.valIBP.textContent = state.keyTemps.IBP !== null ? state.keyTemps.IBP.toFixed(1) : "--.-";
+  el.valT10.textContent = state.keyTemps.T10 !== null ? state.keyTemps.T10.toFixed(1) : "--.-";
+  el.valT50.textContent = state.keyTemps.T50 !== null ? state.keyTemps.T50.toFixed(1) : "--.-";
+  el.valT90.textContent = state.keyTemps.T90 !== null ? state.keyTemps.T90.toFixed(1) : "--.-";
+  el.valFBP.textContent = state.keyTemps.FBP !== null ? state.keyTemps.FBP.toFixed(1) : "--.-";
+
+  // Buttons state
+  el.btnCleanCondenser.classList.toggle("done", state.condenserCleaned);
+  el.btnFillFlask.classList.toggle("done", state.sampleFilled);
+  el.btnMountFlask.classList.toggle("done", state.flaskMounted);
+  el.btnMountPT100.classList.toggle("done", state.pt100Mounted);
+  el.btnMountReceiver.classList.toggle("done", state.receiverMounted);
+
+  el.btnStartTest.disabled = state.running;
+  el.btnStopTest.disabled = !state.running;
+  el.btnMeasureResidue.disabled = !state.finished || state.residueMeasured;
+  el.methodSelect.disabled = state.running;
+  el.sampleSelect.disabled = state.running;
+  el.methodBadge.textContent = METHODS[state.methodKey].label;
+
+  el.scoreBadge.textContent = `점수: ${state.score}`;
+
+  updateSOPChecklist();
+  drawChart();
+}
+
+function populateSamplesForMethod() {
+  const allowed = METHODS[state.methodKey].samples;
+  el.sampleSelect.innerHTML = "";
+  allowed.forEach((key) => {
+    const s = SAMPLES[key];
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = `${s.name} — ${s.group}`;
+    el.sampleSelect.appendChild(opt);
+  });
+  if (!allowed.includes(state.sampleKey)) {
+    state.sampleKey = allowed[0];
+  }
+  el.sampleSelect.value = state.sampleKey;
+}
+
+function resetAll() {
+  if (state.timerId) clearInterval(state.timerId);
+  Object.assign(state, {
+    condenserCleaned: false,
+    flaskDoorOpen: false,
+    receiverDoorOpen: false,
+    sampleFilled: false,
+    flaskMounted: false,
+    pt100Mounted: false,
+    receiverMounted: false,
+    running: false,
+    finished: false,
+    residueMeasured: false,
+    fireTriggered: false,
+    elapsedSec: 0,
+    phase: "IDLE",
+    vaporTemp: 24.5,
+    heaterTemp: 25.0,
+    recoveryMl: 0,
+    distillRate: 0,
+    recordedPoints: [],
+    keyTemps: { IBP: null, T10: null, T50: null, T90: null, FBP: null },
+    score: 100
+  });
+  populateSamplesForMethod();
+  el.fireOverlay.classList.add("hidden");
+  el.resultCard.classList.add("hidden");
+  el.logBox.innerHTML = "";
+  addLog("장비가 초기화되었습니다. 시험법/시료를 선택하고 응축관 청소부터 진행해 보세요.");
+  updateUI();
+}
+
+// Event Listeners
+el.btnFlaskDoor.addEventListener("click", toggleFlaskDoor);
+el.flaskDoorGlass.addEventListener("click", toggleFlaskDoor);
+el.btnReceiverDoor.addEventListener("click", toggleReceiverDoor);
+el.receiverDoorGlass.addEventListener("click", toggleReceiverDoor);
+
+el.btnCleanCondenser.addEventListener("click", cleanCondenser);
+el.btnFillFlask.addEventListener("click", fillFlask);
+el.btnMountFlask.addEventListener("click", mountFlask);
+el.flaskAssembly.addEventListener("click", mountFlask);
+el.btnMountPT100.addEventListener("click", mountPT100);
+el.pt100Assembly.addEventListener("click", mountPT100);
+el.btnMountReceiver.addEventListener("click", mountReceiver);
+el.receiverAssembly.addEventListener("click", mountReceiver);
+
+el.btnStartTest.addEventListener("click", startTest);
+el.btnStopTest.addEventListener("click", () => stopTest());
+el.btnFireTest.addEventListener("click", triggerFireSimulation);
+el.btnMeasureResidue.addEventListener("click", measureResidueAndFinish);
+el.btnResetAll.addEventListener("click", resetAll);
+
+el.methodSelect.addEventListener("change", (e) => {
+  state.methodKey = e.target.value;
+  populateSamplesForMethod();
+  addLog(`적용 시험법이 '${state.methodKey}'로 변경되었습니다. (시료: ${SAMPLES[state.sampleKey].name})`);
+  updateUI();
+});
+
+el.sampleSelect.addEventListener("change", (e) => {
+  state.sampleKey = e.target.value;
+  addLog(`시험 시료가 '${SAMPLES[state.sampleKey].name}' (${SAMPLES[state.sampleKey].group})로 변경되었습니다.`);
+  updateUI();
+});
+
+el.btnModePractice.addEventListener("click", () => {
+  state.mode = "practice";
+  el.btnModePractice.classList.add("active");
+  el.btnModeExam.classList.remove("active");
+  updateUI();
+});
+
+el.btnModeExam.addEventListener("click", () => {
+  state.mode = "exam";
+  el.btnModeExam.classList.add("active");
+  el.btnModePractice.classList.remove("active");
+  updateUI();
+});
+
+document.querySelectorAll(".speed-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const newSpeed = Number(btn.dataset.speed);
+    state.speed = newSpeed;
+    document.querySelectorAll(".speed-btn").forEach((b) => {
+      b.classList.toggle("active", Number(b.dataset.speed) === newSpeed);
+    });
+    addLog(`시뮬레이션 배속이 ${newSpeed}x로 변경되었습니다.`);
+  });
+});
+
+// Init
+resetAll();
