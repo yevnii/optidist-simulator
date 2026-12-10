@@ -1323,3 +1323,62 @@ body {
   border-top: 1px solid var(--border);
   background: var(--topbar-bg);
 }
+
+/* Mobile Responsive Optimization */
+@media (max-width: 640px) {
+  .topbar {
+    padding: 10px 12px;
+  }
+
+  .brand h1 {
+    font-size: 15px;
+  }
+
+  .subtitle {
+    font-size: 11px;
+  }
+
+  .topbar-controls {
+    width: 100%;
+    gap: 6px;
+  }
+
+  .workspace {
+    padding: 10px;
+    gap: 12px;
+  }
+
+  .chassis-body {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .flask-visual {
+    min-height: 330px;
+  }
+
+  .receiver-visual {
+    height: 230px;
+  }
+
+  .hmi-speed-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hmi-key-points {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    justify-content: flex-start;
+  }
+
+  .action-btn,
+  .hmi-btn {
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  .log-box {
+    height: 150px;
+  }
+}
