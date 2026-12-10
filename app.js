@@ -1020,7 +1020,7 @@ document.querySelectorAll(".modal-tab").forEach((tab) => {
 });
 
 const savedTheme = (() => {
-  try { return localStorage.getItem("distill_sim_theme") || "dark"; } catch (e) { return "dark"; }
+  try { return localStorage.getItem("distill_sim_theme") || "light"; } catch (e) { return "light"; }
 })();
 applyTheme(savedTheme);
 
