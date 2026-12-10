@@ -111,9 +111,9 @@ const SAMPLES = {
     condenserTemp: 60.0,
     chamberTemp: 20.0,
     apiGravity: 36.8,
-    liquidTop: "rgba(217, 155, 38, 0.86)",
-    liquidBottom: "rgba(161, 98, 7, 0.96)",
-    dropColor: "#D99B26",
+    liquidTop: "rgba(235, 244, 178, 0.76)",
+    liquidBottom: "rgba(209, 224, 128, 0.88)",
+    dropColor: "#E5EEAE",
     curve: [
       { pct: 0, temp: 176.4 },
       { pct: 5, temp: 198.2 },
