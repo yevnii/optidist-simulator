@@ -92,9 +92,13 @@
               </div>
             </div>
 
-            <!-- 사이드 암 직접 드래그 안내 (장착 시 표시) -->
+            <!-- 세로 높이 조절 바 (장착 시 좌측에 표시) -->
             <div id="alignPanel" class="align-panel hidden">
-              <div class="align-title">플라스크를 직접 드래그해 높이를 맞춘 뒤 오른쪽 포트로 밀어 넣으세요!</div>
+              <div class="align-title">높이 조절</div>
+              <div class="vertical-slider-wrap">
+                <input id="alignSlider" type="range" min="0" max="100" value="15" />
+              </div>
+              <button id="btnConfirmMount" class="mini-btn ok">끼우기</button>
               <button id="btnCancelMount" class="mini-btn">취소</button>
             </div>
 

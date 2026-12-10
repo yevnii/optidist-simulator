@@ -507,15 +507,8 @@ body {
 
 .flask-assembly.aligning {
   opacity: 0.95;
-  transform: translate(var(--align-x, -26px), var(--align-y, 22px));
-  cursor: grab;
-  transition: none;
-  touch-action: none;
-  user-select: none;
-}
-
-.flask-assembly.aligning.dragging {
-  cursor: grabbing;
+  transform: translateY(var(--align-y, 0px));
+  transition: transform 0.08s ease-out;
 }
 
 .flask-assembly.aligning .flask-bulb,
@@ -603,18 +596,19 @@ body {
 
 .align-panel {
   position: absolute;
-  top: 12px;
-  left: 10px;
-  right: 10px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid #38bdf8;
-  border-radius: 7px;
-  padding: 6px 8px;
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+  width: 68px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid #38bdf8;
+  border-radius: 8px;
+  padding: 8px 6px;
   z-index: 9;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
 }
 
 .align-panel.hidden {
@@ -622,10 +616,39 @@ body {
 }
 
 .align-title {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: #7dd3fc;
-  line-height: 1.3;
+  text-align: center;
+}
+
+.vertical-slider-wrap {
+  width: 40px;
+  height: 145px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vertical-slider-wrap input[type="range"] {
+  width: 135px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+  transform: rotate(-90deg);
+}
+
+.align-panel .mini-btn {
+  width: 100%;
+  padding: 5px 4px;
+  font-size: 10.5px;
+}
+
+.mini-btn.ok {
+  background: #16a34a;
+}
+
+.mini-btn.ok:hover {
+  background: #15803d;
 }
 
 .flask-bulb {

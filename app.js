@@ -236,8 +236,7 @@ const state = {
   sampleFilled: false,
   flaskAligning: false,
   flaskBroken: false,
-  alignX: -26,
-  alignY: 22,
+  alignValue: 18,
   flaskMounted: false,
   pt100Mounted: false,
   receiverMounted: false,
@@ -275,6 +274,8 @@ const el = {
   flaskAssembly: document.getElementById("flaskAssembly"),
   condenserPort: document.getElementById("condenserPort"),
   alignPanel: document.getElementById("alignPanel"),
+  alignSlider: document.getElementById("alignSlider"),
+  btnConfirmMount: document.getElementById("btnConfirmMount"),
   btnCancelMount: document.getElementById("btnCancelMount"),
   flaskLiquid: document.getElementById("flaskLiquid"),
   boilingStones: document.getElementById("boilingStones"),
@@ -451,17 +452,17 @@ function mountFlask() {
     updateUI();
     return;
   }
-  // 사이드 암 직접 드래그 정렬 단계 시작
+  // 세로 높이 조절 바 정렬 단계 시작
   state.flaskAligning = true;
-  state.alignX = -26;
-  state.alignY = Math.random() < 0.5 ? -22 : 22;
-  addLog("플라스크를 직접 클릭·드래그해 사이드 암 높이를 맞춘 뒤 오른쪽 포트로 밀어 넣으세요.");
+  state.alignValue = Math.random() < 0.5 ? 18 : 82;
+  el.alignSlider.value = state.alignValue;
+  addLog("좌측 세로 조절바로 플라스크 높이를 포트에 맞춘 뒤 '끼우기' 버튼을 눌러주세요.");
   updateUI();
 }
 
-function tryInsertFlaskAtPort() {
+function confirmMountFlask() {
   if (!state.flaskAligning) return;
-  const isAligned = Math.abs(state.alignY) <= 22;
+  const isAligned = state.alignValue >= 36 && state.alignValue <= 64;
   state.flaskAligning = false;
   if (isAligned) {
     state.flaskMounted = true;
@@ -470,7 +471,7 @@ function tryInsertFlaskAtPort() {
     state.flaskBroken = true;
     state.flaskMounted = false;
     state.pt100Mounted = false;
-    penalize(20, "💥 사이드 암 높이가 크게 어긋난 상태로 억지로 밀어 넣다 유리 사이드 암이 부러졌습니다!");
+    penalize(20, "💥 사이드 암 높이가 맞지 않은 상태로 무리하게 끼우다 유리 사이드 암이 부러졌습니다!");
   }
   updateUI();
 }
@@ -777,14 +778,13 @@ function updateUI() {
   el.flaskAssembly.classList.toggle("broken", state.flaskBroken);
   el.flaskAssembly.classList.toggle("bumping", state.phase === "DISTILLING" && !state.boilingStonesAdded);
   if (state.flaskAligning) {
-    el.flaskAssembly.style.setProperty("--align-x", `${state.alignX}px`);
-    el.flaskAssembly.style.setProperty("--align-y", `${state.alignY}px`);
+    const offsetY = (50 - state.alignValue) * 0.7;
+    el.flaskAssembly.style.setProperty("--align-y", `${offsetY}px`);
   } else {
-    el.flaskAssembly.style.removeProperty("--align-x");
     el.flaskAssembly.style.removeProperty("--align-y");
   }
   el.alignPanel.classList.toggle("hidden", !state.flaskAligning);
-  const inSafeZone = Math.abs(state.alignY) <= 22;
+  const inSafeZone = state.alignValue >= 36 && state.alignValue <= 64;
   el.condenserPort.classList.toggle("aligned", state.flaskMounted || (state.flaskAligning && state.mode === "practice" && inSafeZone));
   el.btnMountFlask.textContent = state.flaskBroken ? "새 플라스크 교체" : state.flaskMounted ? "플라스크 분리" : "플라스크 장착";
 
@@ -874,8 +874,7 @@ function resetAll() {
     sampleFilled: false,
     flaskAligning: false,
     flaskBroken: false,
-    alignX: -26,
-    alignY: 22,
+    alignValue: 18,
     flaskMounted: false,
     pt100Mounted: false,
     receiverMounted: false,
@@ -910,56 +909,15 @@ el.receiverDoorGlass.addEventListener("click", toggleReceiverDoor);
 el.btnCleanCondenser.addEventListener("click", cleanCondenser);
 el.btnAddStones.addEventListener("click", addBoilingStones);
 el.btnFillFlask.addEventListener("click", fillFlask);
-let dragState = null;
-
 el.btnMountFlask.addEventListener("click", mountFlask);
 el.flaskAssembly.addEventListener("click", () => {
-  if (!state.flaskAligning && !dragState?.moved) mountFlask();
+  if (!state.flaskAligning) mountFlask();
 });
-
-el.flaskAssembly.addEventListener("pointerdown", (e) => {
-  if (!state.flaskAligning) return;
-  e.preventDefault();
-  dragState = {
-    startX: e.clientX,
-    startY: e.clientY,
-    origX: state.alignX,
-    origY: state.alignY,
-    moved: false
-  };
-  el.flaskAssembly.classList.add("dragging");
-  el.flaskAssembly.setPointerCapture(e.pointerId);
-});
-
-el.flaskAssembly.addEventListener("pointermove", (e) => {
-  if (!dragState || !state.flaskAligning) return;
-  const dx = e.clientX - dragState.startX;
-  const dy = e.clientY - dragState.startY;
-  if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragState.moved = true;
-
-  state.alignX = Math.max(-45, Math.min(18, dragState.origX + dx));
-  state.alignY = Math.max(-36, Math.min(36, dragState.origY + dy));
+el.alignSlider.addEventListener("input", (e) => {
+  state.alignValue = Number(e.target.value);
   updateUI();
-
-  // 대략 포트 위치에 닿고 높이가 맞으면 바로 스냅 장착 / 크게 어긋난 채 끝까지 밀면 파손
-  if ((state.alignX >= -6 && Math.abs(state.alignY) <= 22) || state.alignX >= 8) {
-    dragState = null;
-    el.flaskAssembly.classList.remove("dragging");
-    tryInsertFlaskAtPort();
-  }
 });
-
-const endFlaskDrag = () => {
-  if (!dragState) return;
-  el.flaskAssembly.classList.remove("dragging");
-  const shouldSnap = state.flaskAligning && state.alignX >= -14 && Math.abs(state.alignY) <= 22;
-  setTimeout(() => {
-    dragState = null;
-    if (shouldSnap) tryInsertFlaskAtPort();
-  }, 20);
-};
-el.flaskAssembly.addEventListener("pointerup", endFlaskDrag);
-el.flaskAssembly.addEventListener("pointercancel", endFlaskDrag);
+el.btnConfirmMount.addEventListener("click", confirmMountFlask);
 el.btnCancelMount.addEventListener("click", cancelMountFlask);
 el.btnMountPT100.addEventListener("click", mountPT100);
 el.pt100Assembly.addEventListener("click", mountPT100);
