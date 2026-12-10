@@ -37,6 +37,7 @@
           <option value="midnight">야간 당직 모드</option>
         </select>
       </div>
+      <button id="btnOpenGuide" class="btn-secondary">📖 원리·해석</button>
       <button id="btnResetAll" class="btn-secondary">초기화</button>
     </div>
   </header>
@@ -302,6 +303,7 @@
           <span id="gradeBadge" class="badge grade">S</span>
         </div>
         <div id="resultBody" class="result-body"></div>
+        <div id="resultInterpretation" class="result-interpretation"></div>
       </div>
     </aside>
   </main>
@@ -309,6 +311,79 @@
   <footer class="disclaimer-footer">
     ※ 본 프로그램은 학습 및 교육 실습 목적의 비공식 가상 시뮬레이터이며, 특정 제조사·공급사와 무관합니다. 실제 시험 결과는 반드시 공식 시험 장비 및 표준 규격(ASTM/ISO)에 따라 확인하시기 바랍니다.
   </footer>
+
+  <!-- 시험 원리 & 결과값 해석 모달 -->
+  <div id="guideModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guideModalTitle">📖 자동 증류 시험 원리 및 결과값 해석 가이드</h2>
+        <button id="btnCloseGuide" class="mini-btn">닫기 ✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="modal-tab active" data-tab="principle">1. 시험 원리 & 장비 구조</button>
+        <button class="modal-tab" data-tab="interpret">2. 결과값 해석법</button>
+        <button class="modal-tab" data-tab="methods">3. 규격별 비교</button>
+      </div>
+      <div class="modal-body">
+        <div id="tab-principle" class="tab-pane active">
+          <h3>대기압 증류 시험의 원리</h3>
+          <p>정확히 계량한 <strong>100 mL</strong>의 액체 시료를 125 mL 증류 플라스크에 넣고, 대기압 하에서 일정한 가열 속도(증류 속도 4~7 mL/min)로 증류하면서 <strong>응축된 부피(회수량, %)에 따른 증기 온도(℃)</strong>를 연속적으로 측정해 끓는점 분포 곡선(Distillation Curve)을 구하는 시험입니다.</p>
+          <h3>핵심 장치의 역할</h3>
+          <ul>
+            <li><strong>PT100 온도센서</strong>: 플라스크 목부(사이드 암 입구 높이)에 위치하여 기화되어 넘어가는 증기 온도를 ±0.1℃ 정밀도로 측정합니다.</li>
+            <li><strong>끓임쪽 (Boiling Stones)</strong>: 시료가 과열되어 한꺼번에 폭발적으로 끓어오르는 <strong>돌비 현상(Bumping)</strong>을 방지합니다.</li>
+            <li><strong>응축관 & 냉각조 (Thermosiphon)</strong>: 증기를 빠르게 식혀 액체 방울로 응축시킵니다. 시료의 휘발성·점도에 따라 냉각 온도를 0℃~60℃로 다르게 제어합니다.</li>
+            <li><strong>광학 레벨 팔로워 (Optical Level Follower)</strong>: 100 mL 메스실린더의 액면 상승을 실시간으로 추적해 회수량(%)과 증류 속도를 자동 기록합니다.</li>
+          </ul>
+        </div>
+
+        <div id="tab-interpret" class="tab-pane">
+          <h3>주요 결과값 해석</h3>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <strong>IBP (Initial Boiling Point, 초기 끓는점)</strong>
+              <p>응축관 끝에서 <strong>첫 방울이 떨어지는 순간</strong>의 증기 온도입니다. 시료 내 가장 가벼운 저비점 성분의 함량과 초기 휘발성·화재/증발 위험도를 나타냅니다.</p>
+            </div>
+            <div class="guide-item">
+              <strong>T10 / T50 / T90 (10% · 50% · 90% 유출 온도)</strong>
+              <p>
+                • <b>T10</b>: (휘발유) 저온 시동성 및 고온 베이퍼 록(Vapor Lock) 저항성 지표<br />
+                • <b>T50</b>: 가속성·엔진 워밍업 성능 및 시료의 평균 비점 수준 판단<br />
+                • <b>T90</b>: 고비점 중질분 혼입 여부, 불완전 연소 및 엔진 퇴적물 가능성 판단
+              </p>
+            </div>
+            <div class="guide-item">
+              <strong>FBP (Final Boiling Point) / DP (Dry Point)</strong>
+              <p>증류 중 도달하는 최고 온도(FBP) 또는 플라스크 바닥의 마지막 액체가 기화되는 온도(Dry Point)입니다. 규격 상한을 넘으면 <strong>고비점 불순물이나 타 유종 혼입</strong>을 의심합니다.</p>
+            </div>
+            <div class="guide-item">
+              <strong>회수율(Recovery) · 잔량(Residue) · 손실량(Loss)</strong>
+              <p><code>회수율(%) + 잔량(%) + 손실(%) = 100%</code> 관계를 가집니다.<br />
+              • <b>손실(Loss) 과다</b>: 경질 성분이 응축되지 못하고 기체로 날아갔거나 포트/연결부 누설 의심<br />
+              • <b>잔량(Residue) 과다</b>: 기화되지 않는 중질 성분·오염물 존재 가능</p>
+            </div>
+            <div class="guide-item">
+              <strong>Drivability Index (DI) & Cetane Index</strong>
+              <p>
+                • <b>DI (휘발유)</b>: <code>1.5×T10 + 3.0×T50 + T90</code>으로 계산하며 차량 주행성·시동성 평가에 사용합니다.<br />
+                • <b>세탄지수 (경유)</b>: T50과 밀도(API 비중)를 이용해 디젤 연료의 착화성을 추산합니다.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-methods" class="tab-pane">
+          <h3>지원 규격별 비교</h3>
+          <ul>
+            <li><strong>ASTM D86 / ISO 3405 / IP 123</strong>: 석유제품(휘발유, 항공유, 등유, 경유 등)의 표준 대기압 증류 시험. 시료 휘발성에 따라 Group 1~4로 나누어 응축조·챔버 온도를 다르게 설정합니다.</li>
+            <li><strong>ASTM D850</strong>: 벤젠, 톨루엔, 자일렌 등 공업용 방향족 탄화수소용 시험법. 끓는점 구간이 매우 좁아 <code>증류 범위(DP - IBP)</code>로 순도를 판정합니다.</li>
+            <li><strong>ASTM D1078 / IP 195</strong>: 메탄올, 아세톤, 에틸아세테이트 등 휘발성 유기 액체(용제)의 증류 범위 측정. IBP와 Dry Point 차이가 작을수록 고순도입니다.</li>
+            <li><strong>DEF STAN 91-091</strong>: 항공 터빈 연료(Jet A-1) 품질 관리 규격 기반 시험입니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>

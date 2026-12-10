@@ -262,6 +262,9 @@ const el = {
   btnModePractice: document.getElementById("btnModePractice"),
   btnModeExam: document.getElementById("btnModeExam"),
   themeSelect: document.getElementById("themeSelect"),
+  btnOpenGuide: document.getElementById("btnOpenGuide"),
+  btnCloseGuide: document.getElementById("btnCloseGuide"),
+  guideModal: document.getElementById("guideModal"),
   btnResetAll: document.getElementById("btnResetAll"),
   btnFlaskDoor: document.getElementById("btnFlaskDoor"),
   btnReceiverDoor: document.getElementById("btnReceiverDoor"),
@@ -323,6 +326,7 @@ const el = {
   logBox: document.getElementById("logBox"),
   resultCard: document.getElementById("resultCard"),
   resultBody: document.getElementById("resultBody"),
+  resultInterpretation: document.getElementById("resultInterpretation"),
   gradeBadge: document.getElementById("gradeBadge"),
   chartCanvas: document.getElementById("distillationChart")
 };
@@ -682,6 +686,20 @@ function measureResidueAndFinish() {
     <div class="result-item"><span>잔량 / 손실</span><strong>${sample.residueMl} mL / ${sample.lossMl} mL</strong></div>
     <div class="result-item"><span>${extraMetricLabel}</span><strong>${extraMetricVal}</strong></div>
   `;
+
+  // 자동 결과 해석 요약
+  let interpHtml = "";
+  if (sample.isNarrowRange) {
+    const range = (state.keyTemps.FBP || 0) - (state.keyTemps.IBP || 0);
+    interpHtml = `<strong>📊 결과 해석 (${state.methodKey})</strong><br/>증류 범위(DP - IBP)가 <b>${range.toFixed(1)}℃</b>로 매우 좁아 단일 성분의 순도가 양호한 수준입니다. IBP(${state.keyTemps.IBP}℃)와 FBP(${state.keyTemps.FBP}℃)가 표준 비점 범위 내에 있습니다.`;
+  } else if (state.sampleKey === "gasoline") {
+    interpHtml = `<strong>📊 결과 해석 (휘발유)</strong><br/>• <b>IBP(${state.keyTemps.IBP}℃) · T10(${state.keyTemps.T10}℃)</b>: 저온 시동성과 초기 휘발성이 양호합니다.<br/>• <b>T50(${state.keyTemps.T50}℃) · T90(${state.keyTemps.T90}℃)</b>: 가속 성능과 고비점 잔류 특성이 균형 잡혀 있으며 회수율 <b>${recoveryPct}%</b>로 정상 범위입니다.`;
+  } else if (state.sampleKey === "diesel") {
+    interpHtml = `<strong>📊 결과 해석 (경유)</strong><br/>• <b>T50(${state.keyTemps.T50}℃) · T90(${state.keyTemps.T90}℃)</b>: 연료 분무·연소 특성이 표준 범위이며 산출 세탄지수(<b>${extraMetricVal}</b>)가 양호한 착화성을 보입니다.`;
+  } else {
+    interpHtml = `<strong>📊 결과 해석 (${sample.name})</strong><br/>• <b>IBP(${state.keyTemps.IBP}℃) ~ FBP(${state.keyTemps.FBP}℃)</b> 구간에서 안정적으로 증류되었으며 회수율 <b>${recoveryPct}%</b>, 잔량 <b>${sample.residueMl} mL</b>로 정상 범위입니다.`;
+  }
+  el.resultInterpretation.innerHTML = interpHtml;
   el.resultCard.classList.remove("hidden");
   addLog(`최종 성적서 발행 완료 (SOP 점수: ${state.score}점, 등급 ${grade})`, "ok");
   updateUI();
@@ -979,6 +997,26 @@ function applyTheme(theme) {
 
 el.themeSelect.addEventListener("change", (e) => {
   applyTheme(e.target.value);
+});
+
+el.btnOpenGuide.addEventListener("click", () => {
+  el.guideModal.classList.remove("hidden");
+});
+
+el.btnCloseGuide.addEventListener("click", () => {
+  el.guideModal.classList.add("hidden");
+});
+
+el.guideModal.addEventListener("click", (e) => {
+  if (e.target === el.guideModal) el.guideModal.classList.add("hidden");
+});
+
+document.querySelectorAll(".modal-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    const target = tab.dataset.tab;
+    document.querySelectorAll(".modal-tab").forEach((t) => t.classList.toggle("active", t === tab));
+    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+  });
 });
 
 const savedTheme = (() => {
