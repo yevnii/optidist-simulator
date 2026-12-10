@@ -504,6 +504,17 @@ body {
   transform: scale(0.9);
 }
 
+.flask-assembly.aligning {
+  opacity: 0.92;
+  transform: translateY(var(--align-offset, 0px));
+}
+
+.flask-neck-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
 .flask-neck {
   width: 24px;
   height: 56px;
@@ -511,6 +522,114 @@ body {
   border-bottom: none;
   border-radius: 4px 4px 0 0;
   background: rgba(255, 255, 255, 0.06);
+}
+
+.flask-side-arm {
+  position: absolute;
+  top: 18px;
+  left: calc(100% - 2px);
+  width: 56px;
+  height: 7px;
+  border: 2px solid rgba(226, 232, 240, 0.85);
+  border-left: none;
+  border-radius: 0 4px 4px 0;
+  background: rgba(255, 255, 255, 0.08);
+  transform-origin: left center;
+  transform: rotate(12deg);
+  transition: 0.25s;
+}
+
+.flask-assembly.broken .flask-side-arm {
+  width: 24px;
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.35);
+  transform: rotate(48deg);
+}
+
+.flask-assembly.broken .flask-side-arm::after {
+  content: "💥 파손!";
+  position: absolute;
+  left: 18px;
+  top: -16px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fca5a5;
+  white-space: nowrap;
+}
+
+.condenser-port {
+  position: absolute;
+  bottom: 184px;
+  left: calc(50% + 62px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 4;
+}
+
+.port-ring {
+  width: 14px;
+  height: 18px;
+  border-radius: 4px;
+  background: #334155;
+  border: 2px solid #94a3b8;
+  transition: 0.2s;
+}
+
+.condenser-port.aligned .port-ring {
+  border-color: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.75);
+}
+
+.port-label {
+  font-size: 9px;
+  color: #94a3b8;
+}
+
+.align-panel {
+  position: absolute;
+  top: 66px;
+  left: 10px;
+  right: 10px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1.5px solid #38bdf8;
+  border-radius: 8px;
+  padding: 8px 10px;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.align-panel.hidden {
+  display: none;
+}
+
+.align-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7dd3fc;
+  text-align: center;
+}
+
+.align-panel input[type="range"] {
+  width: 100%;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+.align-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+.mini-btn.ok {
+  background: #16a34a;
+}
+
+.mini-btn.ok:hover {
+  background: #15803d;
 }
 
 .flask-bulb {

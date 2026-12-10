@@ -74,7 +74,10 @@
 
             <!-- 125mL 증류 플라스크 -->
             <div id="flaskAssembly" class="flask-assembly removed" title="클릭하여 증류 플라스크 장착/분리">
-              <div class="flask-neck"></div>
+              <div class="flask-neck-wrap">
+                <div class="flask-neck"></div>
+                <div id="flaskSideArm" class="flask-side-arm"></div>
+              </div>
               <div class="flask-bulb">
                 <div id="flaskLiquid" class="flask-liquid" style="height: 0%"></div>
                 <div id="boilingStones" class="boiling-stones hidden">
@@ -83,6 +86,22 @@
                 <div id="flaskBubbles" class="flask-bubbles"></div>
               </div>
               <span class="part-tag">125 mL Flask</span>
+            </div>
+
+            <!-- 응축관 사이드 암 접속 포트 -->
+            <div id="condenserPort" class="condenser-port" title="사이드 암 접속 포트">
+              <span class="port-ring"></span>
+              <span class="port-label">포트</span>
+            </div>
+
+            <!-- 사이드 암 정렬 미니 패널 (장착 시 표시) -->
+            <div id="alignPanel" class="align-panel hidden">
+              <div class="align-title">사이드 암 높이·각도 정렬 (어긋나면 파손!)</div>
+              <input id="alignSlider" type="range" min="0" max="100" value="15" />
+              <div class="align-actions">
+                <button id="btnConfirmMount" class="mini-btn ok">조심스럽게 끼우기</button>
+                <button id="btnCancelMount" class="mini-btn">취소</button>
+              </div>
             </div>
 
             <!-- 히터 및 받침대 -->

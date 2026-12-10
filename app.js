@@ -234,6 +234,9 @@ const state = {
   flaskDoorOpen: false,
   receiverDoorOpen: false,
   sampleFilled: false,
+  flaskAligning: false,
+  flaskBroken: false,
+  alignValue: 15,
   flaskMounted: false,
   pt100Mounted: false,
   receiverMounted: false,
@@ -269,6 +272,11 @@ const el = {
   condenserTube: document.getElementById("condenserTube"),
   pt100Assembly: document.getElementById("pt100Assembly"),
   flaskAssembly: document.getElementById("flaskAssembly"),
+  condenserPort: document.getElementById("condenserPort"),
+  alignPanel: document.getElementById("alignPanel"),
+  alignSlider: document.getElementById("alignSlider"),
+  btnConfirmMount: document.getElementById("btnConfirmMount"),
+  btnCancelMount: document.getElementById("btnCancelMount"),
   flaskLiquid: document.getElementById("flaskLiquid"),
   boilingStones: document.getElementById("boilingStones"),
   flaskBubbles: document.getElementById("flaskBubbles"),
@@ -419,6 +427,16 @@ function fillFlask() {
 
 function mountFlask() {
   if (state.running) return;
+  if (state.flaskBroken) {
+    state.flaskBroken = false;
+    state.sampleFilled = false;
+    state.boilingStonesAdded = false;
+    state.flaskMounted = false;
+    state.pt100Mounted = false;
+    addLog("파손된 플라스크를 폐기하고 새 125 mL 플라스크로 교체했습니다. 끓임쪽과 시료를 다시 준비하세요.", "warn");
+    updateUI();
+    return;
+  }
   if (!state.flaskDoorOpen) {
     penalize(5, "증류실 도어가 닫혀 있습니다. 도어를 먼저 열어주세요.");
     return;
@@ -427,11 +445,41 @@ function mountFlask() {
     penalize(5, "시료를 주입하지 않은 빈 플라스크를 장착하려 했습니다.");
     return;
   }
-  state.flaskMounted = !state.flaskMounted;
-  if (!state.flaskMounted) {
+  if (state.flaskMounted) {
+    state.flaskMounted = false;
     state.pt100Mounted = false;
+    addLog("증류 플라스크를 분리했습니다.");
+    updateUI();
+    return;
   }
-  addLog(state.flaskMounted ? "125 mL 증류 플라스크를 히터 받침대에 장착했습니다." : "증류 플라스크를 분리했습니다.", "ok");
+  // 사이드 암 정렬 단계 시작
+  state.flaskAligning = true;
+  state.alignValue = Math.random() < 0.5 ? 15 : 85;
+  el.alignSlider.value = state.alignValue;
+  addLog("플라스크 사이드 암이 응축관 포트와 수평이 되도록 슬라이더로 맞춘 뒤 끼워주세요.");
+  updateUI();
+}
+
+function confirmMountFlask() {
+  if (!state.flaskAligning) return;
+  const isAligned = state.alignValue >= 42 && state.alignValue <= 58;
+  state.flaskAligning = false;
+  if (isAligned) {
+    state.flaskMounted = true;
+    addLog("사이드 암을 응축관 포트에 파손 없이 정확히 장착했습니다.", "ok");
+  } else {
+    state.flaskBroken = true;
+    state.flaskMounted = false;
+    state.pt100Mounted = false;
+    penalize(20, "💥 사이드 암 높이가 맞지 않은 상태로 무리하게 끼우다 유리 사이드 암이 부러졌습니다!");
+  }
+  updateUI();
+}
+
+function cancelMountFlask() {
+  if (!state.flaskAligning) return;
+  state.flaskAligning = false;
+  addLog("플라스크 장착을 취소했습니다.");
   updateUI();
 }
 
@@ -725,8 +773,21 @@ function updateUI() {
   el.condenserTube.classList.toggle("dirty", !state.condenserCleaned);
 
   // Assemblies
-  el.flaskAssembly.classList.toggle("removed", !state.flaskMounted);
+  el.flaskAssembly.classList.toggle("removed", !state.flaskMounted && !state.flaskAligning && !state.flaskBroken);
+  el.flaskAssembly.classList.toggle("aligning", state.flaskAligning);
+  el.flaskAssembly.classList.toggle("broken", state.flaskBroken);
   el.flaskAssembly.classList.toggle("bumping", state.phase === "DISTILLING" && !state.boilingStonesAdded);
+  if (state.flaskAligning) {
+    const offsetPx = (state.alignValue - 50) * 0.6;
+    el.flaskAssembly.style.setProperty("--align-offset", `${offsetPx}px`);
+  } else {
+    el.flaskAssembly.style.removeProperty("--align-offset");
+  }
+  el.alignPanel.classList.toggle("hidden", !state.flaskAligning);
+  const inSafeZone = state.alignValue >= 42 && state.alignValue <= 58;
+  el.condenserPort.classList.toggle("aligned", state.flaskMounted || (state.flaskAligning && state.mode === "practice" && inSafeZone));
+  el.btnMountFlask.textContent = state.flaskBroken ? "새 플라스크 교체" : state.flaskMounted ? "플라스크 분리" : "플라스크 장착";
+
   el.boilingStones.classList.toggle("hidden", !state.boilingStonesAdded);
   el.pt100Assembly.classList.toggle("removed", !state.pt100Mounted);
   el.pt100Assembly.querySelector(".pt100-head").textContent = state.pt100Mounted ? "PT100 ✓" : "PT100";
@@ -811,6 +872,9 @@ function resetAll() {
     flaskDoorOpen: false,
     receiverDoorOpen: false,
     sampleFilled: false,
+    flaskAligning: false,
+    flaskBroken: false,
+    alignValue: 15,
     flaskMounted: false,
     pt100Mounted: false,
     receiverMounted: false,
@@ -846,7 +910,15 @@ el.btnCleanCondenser.addEventListener("click", cleanCondenser);
 el.btnAddStones.addEventListener("click", addBoilingStones);
 el.btnFillFlask.addEventListener("click", fillFlask);
 el.btnMountFlask.addEventListener("click", mountFlask);
-el.flaskAssembly.addEventListener("click", mountFlask);
+el.flaskAssembly.addEventListener("click", () => {
+  if (!state.flaskAligning) mountFlask();
+});
+el.alignSlider.addEventListener("input", (e) => {
+  state.alignValue = Number(e.target.value);
+  updateUI();
+});
+el.btnConfirmMount.addEventListener("click", confirmMountFlask);
+el.btnCancelMount.addEventListener("click", cancelMountFlask);
 el.btnMountPT100.addEventListener("click", mountPT100);
 el.pt100Assembly.addEventListener("click", mountPT100);
 el.btnMountReceiver.addEventListener("click", mountReceiver);
