@@ -57,9 +57,9 @@ const SAMPLES = {
     condenserTemp: 20.0,
     chamberTemp: 20.0,
     apiGravity: 44.8,
-    liquidTop: "rgba(224, 242, 254, 0.62)",
-    liquidBottom: "rgba(186, 230, 253, 0.78)",
-    dropColor: "#E0F2FE",
+    liquidTop: "rgba(255, 255, 255, 0.16)",
+    liquidBottom: "rgba(240, 248, 255, 0.28)",
+    dropColor: "rgba(255, 255, 255, 0.85)",
     curve: [
       { pct: 0, temp: 154.0 },
       { pct: 5, temp: 165.2 },
@@ -84,9 +84,9 @@ const SAMPLES = {
     condenserTemp: 20.0,
     chamberTemp: 20.0,
     apiGravity: 43.2,
-    liquidTop: "rgba(238, 242, 255, 0.66)",
-    liquidBottom: "rgba(219, 234, 254, 0.82)",
-    dropColor: "#DBEAFE",
+    liquidTop: "rgba(255, 255, 255, 0.18)",
+    liquidBottom: "rgba(236, 244, 255, 0.30)",
+    dropColor: "rgba(255, 255, 255, 0.85)",
     curve: [
       { pct: 0, temp: 158.5 },
       { pct: 5, temp: 170.0 },
@@ -111,9 +111,9 @@ const SAMPLES = {
     condenserTemp: 60.0,
     chamberTemp: 20.0,
     apiGravity: 36.8,
-    liquidTop: "rgba(245, 248, 240, 0.58)",
-    liquidBottom: "rgba(230, 236, 220, 0.74)",
-    dropColor: "#F3F6EC",
+    liquidTop: "rgba(255, 255, 255, 0.22)",
+    liquidBottom: "rgba(255, 255, 255, 0.36)",
+    dropColor: "rgba(255, 255, 255, 0.9)",
     curve: [
       { pct: 0, temp: 176.4 },
       { pct: 5, temp: 198.2 },
@@ -825,12 +825,12 @@ function updateUI() {
   el.receiverAssembly.classList.toggle("removed", !state.receiverMounted);
 
   // Liquid levels & sample-specific color
-  const topCol = sample.liquidTop || "rgba(224, 242, 254, 0.58)";
-  const botCol = sample.liquidBottom || "rgba(186, 230, 253, 0.72)";
+  const topCol = sample.liquidTop || "rgba(255, 255, 255, 0.16)";
+  const botCol = sample.liquidBottom || "rgba(255, 255, 255, 0.28)";
   const liqBg = `linear-gradient(180deg, ${topCol}, ${botCol})`;
   el.flaskLiquid.style.background = liqBg;
   el.receiverLiquid.style.background = liqBg;
-  el.dripDrop.style.background = sample.dropColor || "#E0F2FE";
+  el.dripDrop.style.background = sample.dropColor || "rgba(255, 255, 255, 0.85)";
 
   const flaskRemainPct = state.sampleFilled ? Math.max(2, 72 * (1 - state.recoveryMl / 100)) : 0;
   el.flaskLiquid.style.height = `${flaskRemainPct}%`;
