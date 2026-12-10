@@ -261,6 +261,7 @@ const state = {
 const el = {
   btnModePractice: document.getElementById("btnModePractice"),
   btnModeExam: document.getElementById("btnModeExam"),
+  themeSelect: document.getElementById("themeSelect"),
   btnResetAll: document.getElementById("btnResetAll"),
   btnFlaskDoor: document.getElementById("btnFlaskDoor"),
   btnReceiverDoor: document.getElementById("btnReceiverDoor"),
@@ -967,6 +968,23 @@ document.querySelectorAll(".speed-btn").forEach((btn) => {
     addLog(`시뮬레이션 배속이 ${newSpeed}x로 변경되었습니다.`);
   });
 });
+
+function applyTheme(theme) {
+  document.body.dataset.theme = theme;
+  el.themeSelect.value = theme;
+  try {
+    localStorage.setItem("distill_sim_theme", theme);
+  } catch (e) {}
+}
+
+el.themeSelect.addEventListener("change", (e) => {
+  applyTheme(e.target.value);
+});
+
+const savedTheme = (() => {
+  try { return localStorage.getItem("distill_sim_theme") || "dark"; } catch (e) { return "dark"; }
+})();
+applyTheme(savedTheme);
 
 // Init
 resetAll();
