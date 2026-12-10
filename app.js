@@ -229,6 +229,8 @@ const state = {
   speed: 10,
   methodKey: "ASTM D86",
   condenserCleaned: false,
+  boilingStonesAdded: false,
+  bumpingWarned: false,
   flaskDoorOpen: false,
   receiverDoorOpen: false,
   sampleFilled: false,
@@ -267,6 +269,7 @@ const el = {
   pt100Assembly: document.getElementById("pt100Assembly"),
   flaskAssembly: document.getElementById("flaskAssembly"),
   flaskLiquid: document.getElementById("flaskLiquid"),
+  boilingStones: document.getElementById("boilingStones"),
   flaskBubbles: document.getElementById("flaskBubbles"),
   heaterGlow: document.getElementById("heaterGlow"),
   heaterTempReadout: document.getElementById("heaterTempReadout"),
@@ -277,6 +280,7 @@ const el = {
   levelFollower: document.getElementById("levelFollower"),
   receiverChamberTemp: document.getElementById("receiverChamberTemp"),
   btnCleanCondenser: document.getElementById("btnCleanCondenser"),
+  btnAddStones: document.getElementById("btnAddStones"),
   btnFillFlask: document.getElementById("btnFillFlask"),
   btnMountFlask: document.getElementById("btnMountFlask"),
   btnMountPT100: document.getElementById("btnMountPT100"),
@@ -378,11 +382,28 @@ function cleanCondenser() {
   updateUI();
 }
 
+function addBoilingStones() {
+  if (state.running) return;
+  if (state.flaskMounted) {
+    penalize(5, "플라스크를 분리한 상태에서 끓임쪽을 투입해야 합니다.");
+    return;
+  }
+  if (state.sampleFilled && !state.boilingStonesAdded) {
+    penalize(5, "시료를 넣기 전에 끓임쪽을 먼저 투입하는 것이 표준 절차입니다.");
+  }
+  state.boilingStonesAdded = true;
+  addLog("125 mL 증류 플라스크에 끓임쪽(Boiling Stones)을 투입했습니다.", "ok");
+  updateUI();
+}
+
 function fillFlask() {
   if (state.running) return;
   if (state.flaskMounted) {
     penalize(5, "플라스크를 장비에서 분리한 상태에서 100 mL 시료를 계량 주입해야 합니다.");
     return;
+  }
+  if (!state.boilingStonesAdded) {
+    penalize(5, "시료 주입 전 끓임쪽(Boiling Stones)을 먼저 넣어주세요. (절차 순서 위반)");
   }
   state.sampleFilled = true;
   addLog(`${SAMPLES[state.sampleKey].name} 100.0 mL를 125 mL 증류 플라스크에 주입했습니다.`, "ok");
@@ -453,6 +474,7 @@ function startTest() {
   state.finished = false;
   state.residueMeasured = false;
   state.fireTriggered = false;
+  state.bumpingWarned = false;
   state.elapsedSec = 0;
   state.phase = "PREHEAT";
   state.recoveryMl = 0;
@@ -511,9 +533,13 @@ function simulationTick() {
       addLog(`IBP (초기 끓는점) 감지: ${state.keyTemps.IBP.toFixed(1)}℃ (첫 방울 낙하)`, "ok");
     }
   } else if (state.phase === "DISTILLING") {
-    // 4~7 mL/min (평균 5.2 mL/min = 0.0867 mL/sec)
-    const jitter = (Math.random() - 0.5) * 0.4;
-    state.distillRate = Number((5.2 + jitter).toFixed(1));
+    if (!state.boilingStonesAdded && !state.bumpingWarned) {
+      state.bumpingWarned = true;
+      penalize(15, "[돌비 현상 발생] 끓임쪽 미투입으로 시료가 과격하게 끓어오릅니다!");
+    }
+    // 4~7 mL/min (평균 5.2 mL/min = 0.0867 mL/sec), 끓임쪽 미투입 시 유속 출렁임
+    const jitter = state.boilingStonesAdded ? (Math.random() - 0.5) * 0.4 : (Math.random() - 0.5) * 2.8;
+    state.distillRate = Number(Math.max(1.5, 5.2 + jitter).toFixed(1));
     const dVol = (state.distillRate / 60) * dt;
     state.recoveryMl = Math.min(maxRecovery, state.recoveryMl + dVol);
     state.vaporTemp = interpolateTemp(sample.curve, state.recoveryMl);
@@ -655,6 +681,7 @@ function drawChart() {
 function updateSOPChecklist() {
   const checks = {
     condenser: state.condenserCleaned,
+    stones: state.boilingStonesAdded,
     sample: state.sampleFilled,
     flask: state.flaskMounted,
     pt100: state.pt100Mounted,
@@ -690,6 +717,8 @@ function updateUI() {
 
   // Assemblies
   el.flaskAssembly.classList.toggle("removed", !state.flaskMounted);
+  el.flaskAssembly.classList.toggle("bumping", state.phase === "DISTILLING" && !state.boilingStonesAdded);
+  el.boilingStones.classList.toggle("hidden", !state.boilingStonesAdded);
   el.pt100Assembly.classList.toggle("removed", !state.pt100Mounted);
   el.receiverAssembly.classList.toggle("removed", !state.receiverMounted);
 
@@ -728,6 +757,7 @@ function updateUI() {
 
   // Buttons state
   el.btnCleanCondenser.classList.toggle("done", state.condenserCleaned);
+  el.btnAddStones.classList.toggle("done", state.boilingStonesAdded);
   el.btnFillFlask.classList.toggle("done", state.sampleFilled);
   el.btnMountFlask.classList.toggle("done", state.flaskMounted);
   el.btnMountPT100.classList.toggle("done", state.pt100Mounted);
@@ -766,6 +796,8 @@ function resetAll() {
   if (state.timerId) clearInterval(state.timerId);
   Object.assign(state, {
     condenserCleaned: false,
+    boilingStonesAdded: false,
+    bumpingWarned: false,
     flaskDoorOpen: false,
     receiverDoorOpen: false,
     sampleFilled: false,
@@ -801,6 +833,7 @@ el.btnReceiverDoor.addEventListener("click", toggleReceiverDoor);
 el.receiverDoorGlass.addEventListener("click", toggleReceiverDoor);
 
 el.btnCleanCondenser.addEventListener("click", cleanCondenser);
+el.btnAddStones.addEventListener("click", addBoilingStones);
 el.btnFillFlask.addEventListener("click", fillFlask);
 el.btnMountFlask.addEventListener("click", mountFlask);
 el.flaskAssembly.addEventListener("click", mountFlask);

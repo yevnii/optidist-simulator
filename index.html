@@ -71,6 +71,9 @@
               <div class="flask-neck"></div>
               <div class="flask-bulb">
                 <div id="flaskLiquid" class="flask-liquid" style="height: 0%"></div>
+                <div id="boilingStones" class="boiling-stones hidden">
+                  <span></span><span></span><span></span>
+                </div>
                 <div id="flaskBubbles" class="flask-bubbles"></div>
               </div>
               <span class="part-tag">125 mL Flask</span>
@@ -95,9 +98,10 @@
 
           <div class="chamber-actions">
             <button id="btnCleanCondenser" class="action-btn">응축관 청소 (Swab)</button>
+            <button id="btnAddStones" class="action-btn">끓임쪽 투입</button>
             <button id="btnFillFlask" class="action-btn">시료 100mL 주입</button>
             <button id="btnMountFlask" class="action-btn">플라스크 장착</button>
-            <button id="btnMountPT100" class="action-btn">PT100 센서 장착</button>
+            <button id="btnMountPT100" class="action-btn span-2">PT100 센서 장착</button>
           </div>
         </div>
 
@@ -238,16 +242,17 @@
       <div class="panel-card">
         <div class="panel-header">
           <h2>시험 절차 체크리스트 (SOP)</h2>
-          <span id="sopProgress" class="badge">0 / 7</span>
+          <span id="sopProgress" class="badge">0 / 8</span>
         </div>
         <ol id="sopList" class="sop-list">
           <li data-step="condenser">1. 응축관 청소(Swab) 실시</li>
-          <li data-step="sample">2. 시료 선택 및 플라스크에 100 mL 주입</li>
-          <li data-step="flask">3. 증류 플라스크 장착 및 도어 열기/닫기</li>
-          <li data-step="pt100">4. PT100 온도센서 장착</li>
-          <li data-step="receiver">5. 100 mL 메스실린더(리시버) 장착</li>
-          <li data-step="doors">6. 플라스크실 & 리시버실 도어 모두 닫기</li>
-          <li data-step="run">7. START 버튼으로 자동 증류 시험 실행</li>
+          <li data-step="stones">2. 플라스크에 끓임쪽(Boiling Stones) 투입</li>
+          <li data-step="sample">3. 시험법·시료 선택 및 100 mL 주입</li>
+          <li data-step="flask">4. 증류 플라스크 장착</li>
+          <li data-step="pt100">5. PT100 온도센서 장착</li>
+          <li data-step="receiver">6. 100 mL 메스실린더(리시버) 장착</li>
+          <li data-step="doors">7. 플라스크실 & 리시버실 도어 모두 닫기</li>
+          <li data-step="run">8. START 버튼으로 자동 증류 시험 실행</li>
         </ol>
       </div>
 
